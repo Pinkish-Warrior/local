@@ -95,8 +95,14 @@ Boot the VM in UTM with the network mode set to **Bridged**, then:
 ifconfig en8
 # note the host's own subnet, e.g. inet 10.106.3.38 netmask 0xffffff00 → 10.106.3.0/24
 
-nmap -sn 10.106.3.0/24
+sudo nmap -sn -e en8 10.106.3.0/24
 ```
+
+> **Note:** run this with `sudo` and `-e en8`. Without root, nmap falls back to an
+> unprivileged connect()-based probe, which on macOS can mis-select the outgoing interface
+> when multiple network interfaces are active — this throws `Strange SO_ERROR ... (50 -
+> 'Network is down') -- bailing scan`. `sudo` enables the normal ARP-based host discovery,
+> and `-e en8` pins the scan to the bridged interface confirmed above.
 
 Match the responding host's MAC address against the VM's virtual NIC MAC (visible in
 UTM's VM settings, or in the host's QEMU process args) to confirm `<TARGET_IP>`.
