@@ -119,19 +119,30 @@ utmctl start "01-Local1"      # boot it
    There are no console credentials to find; the intended path is recon → SSH.
 
 **Find its IP by diffing the network before/after boot** (safer than eyeballing MACs — this
-network has 40+ real hosts on it):
+network has 40+ real hosts on it). Run these three commands in exact order:
+
+Check your own subnet first:
 
 ```console
 ifconfig en8
 # note the host's own subnet, e.g. inet 10.106.3.38 netmask 0xffffff00 → 10.106.3.0/24
+```
 
-# BEFORE booting the VM:
+**1. BEFORE booting the VM** — run this first, while the VM is still off:
+
+```console
 sudo nmap -sn -e en8 10.106.3.0/24 -oG /tmp/before.txt
+```
 
-# boot the VM now (steps above), then:
+**2. Boot the VM now** (steps above), wait for it to finish booting, **then** run:
+
+```console
 sudo nmap -sn -e en8 10.106.3.0/24 -oG /tmp/after.txt
+```
 
-# whichever IP is new is the target
+**3. Diff the two scans** — the new IP that appears is the target VM:
+
+```console
 diff /tmp/before.txt /tmp/after.txt
 ```
 
