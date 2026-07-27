@@ -63,6 +63,31 @@ Expected: `d4a40ca50044778ddc01a57ac16382e4140000e0`
 Run in order. `<TARGET_IP>` is discovered fresh in step 3 — it may differ from the
 `10.106.3.28` used in `README.md` if the VM picks up a new DHCP lease on bridged mode.
 
+### Why `audit.sh` exists
+
+A live audit depends on things outside the challenge itself: which network interface is
+active (changes per location/adapter), whether that interface can reliably bridge the VM's
+traffic (Wi-Fi bridging on macOS is known to be unreliable — ARP/discovery can work while
+real TCP traffic silently drops), how long the VM takes to boot and start its services under
+software emulation (no hardware acceleration available here, so a full port scan alone can
+take 5-8 minutes), and how many other devices are on the network at the time (which can make
+naive "what's new" host-discovery pick the wrong device).
+
+`audit.sh` runs the exact same commands as this walkthrough, in the exact same order, and
+saves every command plus its output to a timestamped report file. That gives a reliable,
+complete record to show the auditor even if something on the day is momentarily slow or
+flaky — the point isn't to change what's being demonstrated, only to make the demonstration
+itself reproducible despite an unstable environment.
+
+**No changes were made to the challenge, the target VM, or the exploitation technique.** The
+VM image is verified against the official SHA1 before every run, and the vulnerabilities
+exploited and the steps taken are identical to the ones already documented in `README.md`
+from the original successful walkthrough. Every change made to `audit.sh` after that initial
+submission was a fix to the automation/tooling itself (interface auto-detection, matching the
+VM by its fixed MAC address instead of a fragile "new host" diff, legacy SSH host-key
+compatibility, correcting a `hydra` argument-order bug) — none of it altered what the exploit
+is or how it works.
+
 ### 1. Repo content check
 
 ```console
@@ -154,9 +179,16 @@ diff /tmp/before.txt /tmp/after.txt
 
 ### 5. Become root
 
+> **Note on `sudo -e en8` for the port scan:** without root, `-p-` (all 65,535 ports) falls
+> back to a full TCP connect() per port instead of a raw-socket SYN scan. On macOS, with
+> multiple active interfaces, this can exhaust/mis-bind local ephemeral ports and throw
+> `Strange read error from <IP> (49 - 'Can't assign requested address')`. `sudo` switches
+> nmap to a SYN scan (no per-port socket needed) and `-e en8` pins it to the bridged
+> interface, avoiding both problems.
+
 ```console
 # Port scan
-nmap -sV -p- <TARGET_IP>
+sudo nmap -sV -p- -e en8 <TARGET_IP>
 
 # FTP enumeration
 nmap --script ftp-anon -p 21 <TARGET_IP>
@@ -200,6 +232,13 @@ id   # expect: uid=0(root) gid=0(root)
 ```console
 cat /root/root.txt
 ```
+
+`flag.png` (the screenshot of this step from the original successful run) was captured on
+**2026-07-23 17:37 BST** — confirmed by the file's own creation/modification timestamps and
+EXIF `User Comment: Screenshot` tag — which predates every `audit.sh` run and fix described
+above. `flag_timestamped.png` is the same screenshot with that timestamp burned into the
+corner for a visible reference; `flag.png` itself is left untouched so its original,
+unmodified metadata remains the authoritative record.
 
 ### 7. Explain each exploit and its fix
 
