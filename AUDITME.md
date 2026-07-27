@@ -23,9 +23,18 @@ SHA1 for `01-Local1.utm.zip`: d4a40ca50044778ddc01a57ac16382e4140000e0
 > If it's already downloaded in the student machine, please check the SHA1 running the following command
 
 ```console
-$ sha1sum <filename>
-<SHA1>
+$ sha1sum 01-Local1.ova
 ```
+
+Expected: `f3422f3364fd38e8183740f8f57fa951d3f6e0bf`
+
+Apple Silicon:
+
+```console
+$ sha1sum 01-Local1.utm.zip
+```
+
+Expected: `d4a40ca50044778ddc01a57ac16382e4140000e0`
 
 ###### Is the SHA1 the expected one?
 
@@ -82,30 +91,55 @@ going from "authenticated but limited" to "full control of the machine." Full de
 ### 3. Verify the VM image SHA1
 
 ```console
-sha1sum ~/Downloads/01-Local1.utm.zip
+sha1sum 01-Local1.utm.zip
 ```
 
 Expected: `d4a40ca50044778ddc01a57ac16382e4140000e0`
 
-### 4. Find the target IP address
+### 4. Boot the VM and find the target IP address
 
-Boot the VM in UTM with the network mode set to **Bridged**, then:
+**Boot the VM (do this before scanning):**
+
+1. Open UTM, select the `01-Local1` VM.
+2. Edit → Network → confirm Network Mode is **Bridged**, on the `en8` interface (not
+   Wi-Fi/another adapter) — this is what gives the VM a real LAN IP instead of hiding it
+   behind NAT.
+3. Click ▶️ to start it.
+
+Or from the terminal, using UTM's `utmctl` CLI (one-time setup: UTM menu bar → UTM →
+Install Command Line Tools):
+
+```console
+utmctl list                  # find the VM's name/ID
+utmctl start "01-Local1"      # boot it
+```
+
+4. When the VM shows its own console login prompt, **leave it alone** — this challenge is
+   solved entirely over the network from the host terminal, not from the VM's console.
+   There are no console credentials to find; the intended path is recon → SSH.
+
+**Find its IP by diffing the network before/after boot** (safer than eyeballing MACs — this
+network has 40+ real hosts on it):
 
 ```console
 ifconfig en8
 # note the host's own subnet, e.g. inet 10.106.3.38 netmask 0xffffff00 → 10.106.3.0/24
 
-sudo nmap -sn -e en8 10.106.3.0/24
+# BEFORE booting the VM:
+sudo nmap -sn -e en8 10.106.3.0/24 -oG /tmp/before.txt
+
+# boot the VM now (steps above), then:
+sudo nmap -sn -e en8 10.106.3.0/24 -oG /tmp/after.txt
+
+# whichever IP is new is the target
+diff /tmp/before.txt /tmp/after.txt
 ```
 
-> **Note:** run this with `sudo` and `-e en8`. Without root, nmap falls back to an
-> unprivileged connect()-based probe, which on macOS can mis-select the outgoing interface
-> when multiple network interfaces are active — this throws `Strange SO_ERROR ... (50 -
-> 'Network is down') -- bailing scan`. `sudo` enables the normal ARP-based host discovery,
-> and `-e en8` pins the scan to the bridged interface confirmed above.
-
-Match the responding host's MAC address against the VM's virtual NIC MAC (visible in
-UTM's VM settings, or in the host's QEMU process args) to confirm `<TARGET_IP>`.
+> **Note on `sudo -e en8`:** without root, nmap falls back to an unprivileged
+> connect()-based probe, which on macOS can mis-select the outgoing interface when multiple
+> network interfaces are active — this throws `Strange SO_ERROR ... (50 - 'Network is
+> down') -- bailing scan`. `sudo` enables the normal ARP-based host discovery, and `-e en8`
+> pins the scan to the bridged interface confirmed above.
 
 ### 5. Become root
 
