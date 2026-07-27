@@ -73,9 +73,9 @@ ls -la README.md flag.png LICENSE
 
 No command — verbal explanation.
 
-Privilege escalation is the act of exploiting a bug, misconfiguration, or design flaw in an
+<mark>Privilege escalation is the act of exploiting a bug, misconfiguration, or design flaw in an
 operating system or application to gain access rights beyond what an account is normally
-granted — moving from a limited/unprivileged user to a more powerful one. It splits into two
+granted</mark> — moving from a limited/unprivileged user to a more powerful one. It splits into two
 types:
 
 - **Vertical** — a low-privilege user gains higher privileges (e.g. `ftp` → `root`). This is
