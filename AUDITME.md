@@ -111,6 +111,29 @@ git log --oneline --pretty=fuller -- audit.sh
   compatibility flags, a `hydra` argument-order fix) — never the challenge, the VM, or the
   exploit.
 
+#### `QUESTIONS.md` coverage
+
+`QUESTIONS.md` pins the auditor's clone to a specific commit via
+`git reset --hard 844d176d054424b11f31e3745523cf1d2d07ada0`. That hash exists verbatim in this
+repo's history, so the reset succeeds cleanly, and every question below was already answered
+**at that exact commit** — before `audit.sh` or any of the later tooling work existed.
+
+| QUESTIONS.md item | Covered? | Where |
+|---|---|---|
+| **0. Clone + `git reset --hard 844d176...`** succeeds | ✅ | That hash exists verbatim in the repo history — the reset won't hit `fatal: reference is not a tree`. |
+| **1. README.md present, explains steps to root** | ✅ | Full walkthrough already in `README.md` at that commit: recon → port scan → service enum → foothold → local enum → PwnKit → flag. |
+| **2. Explain Privilege Escalation clearly** | ✅ | `README.md` → "What is Privilege Escalation?" section. |
+| **3. SHA1 verification** | ✅ | `README.md` "Image integrity check" + this file, both give the `sha1sum` command and expected hash. |
+| **4. Get the IP address, explain steps** | ✅ | `README.md` §1 "Network Reconnaissance" — `ifconfig` + `nmap -sn` + MAC match to the VM's NIC. |
+| **5. Become root, explain steps** (no GRUB tricks) | ✅ | §2–6: port scan → FTP/web/SSH enum → `hydra` foothold → SUID audit → CVE-2021-4034 PoC. No VM/GRUB modification anywhere — compliant with the rule. |
+| **6. Show the flag, explain steps** | ✅ | §7, with `flag-capture.png` present in the repo at that commit and referenced correctly in `README.md`. |
+| **7. Explain each exploit + fix** | ✅ | "Vulnerabilities Found & How to Fix Each One" — anonymous FTP, weak/reused SSH creds, unpatched `pkexec`, each with issue + fix. |
+
+Note: the image is named `flag-capture.png` at the pinned commit, matching what `README.md`
+references there. It's later renamed to `flag.png`/`flag_timestamped.png` in subsequent
+(post-checklist) commits, so an auditor following the `git reset --hard` instruction literally
+will never see that rename.
+
 ### 1. Repo content check
 
 ```console
