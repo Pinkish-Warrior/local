@@ -88,6 +88,29 @@ VM by its fixed MAC address instead of a fragile "new host" diff, legacy SSH hos
 compatibility, correcting a `hydra` argument-order bug) — none of it altered what the exploit
 is or how it works.
 
+#### Commit timeline (independently verifiable)
+
+These are git's own recorded commit timestamps, not something edited after the fact.
+Verify directly with:
+
+```console
+git log --all --oneline --pretty=fuller
+git log --oneline --pretty=fuller -- audit.sh
+```
+
+- `e628353` — **2026-07-23 14:04:53** — Initial commit (repo created from the assignment template).
+- `64eab9e` — **2026-07-23 17:53:54** — Privilege escalation write-up committed to `README.md`.
+- `flag.png` captured **2026-07-23 17:37 BST** (file metadata + EXIF `User Comment: Screenshot`,
+  see §6 below) — the exploit was run and the flag obtained *before* any commit in this list,
+  including the write-up.
+- `285565b` — **2026-07-24 15:36:18** — Audit walkthrough section finished. At this point the
+  challenge had already been solved, documented, and checksummed; nothing about the exploit
+  changed afterward.
+- `25b0fe7` — **2026-07-27 22:58:20** — `audit.sh` added. This commit and the five immediately
+  before it touch only tooling (interface auto-detection, MAC-based VM discovery, SSH
+  compatibility flags, a `hydra` argument-order fix) — never the challenge, the VM, or the
+  exploit.
+
 ### 1. Repo content check
 
 ```console
