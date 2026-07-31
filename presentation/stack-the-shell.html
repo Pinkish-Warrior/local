@@ -1,0 +1,549 @@
+<title>Stack the Shell — build the exploit chain</title>
+<style>
+  /*
+    Deliberate single-theme piece: a CRT terminal boot sequence.
+    A light-mode "hack the mainframe" screen would undercut the concept,
+    so this ignores the viewer's theme toggle by design (see artifact-design
+    guidance on single visual worlds).
+  */
+  :root {
+    --void: #050f0b;
+    --panel: #0c1e17;
+    --panel-2: #112a20;
+    --ink: #eafff4;
+    --ink-dim: #6f9686;
+    --rule: rgba(234, 255, 244, 0.14);
+    --phosphor: #35f2ac;
+    --phosphor-ink: #04120c;
+    --amber: #ffb454;
+    --err: #ff5f56;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--void);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--phosphor); color: var(--phosphor-ink); }
+  code, .mono { font-family: var(--font-mono); }
+
+  /* ambient CRT layer */
+  #crt {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  #confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 3.4rem 1.4rem 4rem;
+  }
+
+  /* ---------- header ---------- */
+  header { text-align: center; margin-bottom: 2.6rem; }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--phosphor);
+    text-shadow: 0 0 12px color-mix(in srgb, var(--phosphor) 55%, transparent);
+  }
+  h1 {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: clamp(2.1rem, 6vw, 3.2rem);
+    letter-spacing: -0.01em;
+    margin: 0.5rem 0 0;
+    text-wrap: balance;
+    text-shadow: 0 0 24px color-mix(in srgb, var(--phosphor) 30%, transparent);
+  }
+  header p {
+    margin: 1rem auto 0;
+    max-width: 52ch;
+    color: var(--ink-dim);
+    font-size: 1.02rem;
+    line-height: 1.6;
+  }
+
+  /* ---------- game layout ---------- */
+  .game {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 2.2rem;
+    align-items: start;
+  }
+  @media (max-width: 720px) {
+    .game { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- shaft ---------- */
+  .shaft-wrap { display: flex; flex-direction: column; align-items: center; }
+  .shaft-cap {
+    width: 160px;
+    height: 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--rule);
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+  }
+  .shaft {
+    width: 180px;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 6px;
+    padding: 8px;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+  }
+  .slot {
+    height: 46px;
+    border-radius: 5px;
+    border: 1px dashed var(--rule);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-dim);
+    text-align: center;
+    padding: 0 0.5rem;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .slot.filled {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--phosphor) 55%, var(--rule));
+    background: color-mix(in srgb, var(--phosphor) 14%, var(--panel-2));
+    color: var(--phosphor);
+    box-shadow: 0 0 16px -4px color-mix(in srgb, var(--phosphor) 70%, transparent);
+    animation: lockin 0.4s ease;
+  }
+  .slot.hint {
+    border-color: color-mix(in srgb, var(--amber) 60%, var(--rule));
+    box-shadow: 0 0 10px -2px color-mix(in srgb, var(--amber) 60%, transparent);
+    animation: pulse-hint 1.4s ease-in-out infinite;
+  }
+  @keyframes lockin {
+    0% { transform: scale(0.9); opacity: 0.3; }
+    60% { transform: scale(1.04); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes pulse-hint {
+    0%, 100% { box-shadow: 0 0 6px -2px color-mix(in srgb, var(--amber) 50%, transparent); }
+    50% { box-shadow: 0 0 16px 0 color-mix(in srgb, var(--amber) 75%, transparent); }
+  }
+  .shaft-base {
+    width: 196px;
+    height: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--rule);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+  }
+  .shaft-label {
+    margin-top: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--ink-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .shaft-label b { color: var(--phosphor); }
+
+  /* ---------- pool + log ---------- */
+  .board { display: flex; flex-direction: column; gap: 1.6rem; }
+  .pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    align-content: flex-start;
+    min-height: 3rem;
+  }
+  .card {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 0.8em 1em;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, transform 0.15s, background 0.15s;
+    max-width: 240px;
+  }
+  .card:hover { border-color: var(--phosphor); }
+  .card:focus-visible { outline: 2px solid var(--phosphor); outline-offset: 2px; }
+  .card .tag {
+    display: block;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--phosphor);
+    margin-bottom: 0.3em;
+  }
+  .card.reject { animation: shake 0.4s ease; border-color: var(--err); }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
+
+  .log {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.75;
+    min-height: 9rem;
+    max-height: 16rem;
+    overflow-y: auto;
+    color: var(--ink-dim);
+  }
+  .log .ok { color: var(--phosphor); }
+  .log .no { color: var(--err); }
+  .log .why { color: var(--ink-dim); display: block; padding-left: 1.4em; }
+  .log .cursor { color: var(--phosphor); }
+
+  /* ---------- finale ---------- */
+  .finale {
+    margin-top: 2.6rem;
+    text-align: center;
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: opacity 0.5s ease;
+  }
+  .finale.show { opacity: 1; max-height: 400px; }
+  .finale .banner {
+    font-family: var(--font-mono);
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+    color: var(--phosphor);
+    text-shadow: 0 0 30px color-mix(in srgb, var(--phosphor) 70%, transparent);
+    animation: rise-in 0.6s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes rise-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .finale p { color: var(--ink-dim); margin-top: 0.7rem; font-size: 0.95rem; }
+  .replay {
+    margin-top: 1.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--phosphor);
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--phosphor) 50%, var(--rule));
+    border-radius: 999px;
+    padding: 0.6em 1.4em;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .replay:hover { background: var(--phosphor); color: var(--phosphor-ink); }
+  .replay:focus-visible { outline: 2px solid var(--phosphor); outline-offset: 3px; }
+
+  footer.credit {
+    margin-top: 3.4rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-dim);
+    opacity: 0.7;
+  }
+  footer.credit a { color: var(--ink-dim); }
+
+  .flash {
+    position: fixed;
+    inset: 0;
+    background: var(--phosphor);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .flash.go { animation: flash-pulse 0.5s ease; }
+  @keyframes flash-pulse { 0% { opacity: 0; } 12% { opacity: 0.18; } 100% { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slot.filled, .card.reject, .finale .banner { animation: none; }
+    .flash.go { animation: none; }
+  }
+</style>
+
+<canvas id="crt"></canvas>
+<canvas id="confetti"></canvas>
+<div class="flash" id="flash"></div>
+
+<div class="wrap">
+  <header>
+    <span class="kicker">a public replay of a real audit</span>
+    <h1>Stack the Shell</h1>
+    <p>Seven real moves turned an anonymous FTP login into a root shell on an unpatched VM.
+      Put them back in order — click a card to drop it into the next open slot.</p>
+  </header>
+
+  <div class="game">
+    <div class="shaft-wrap">
+      <div class="shaft-cap"></div>
+      <div class="shaft" id="shaft"></div>
+      <div class="shaft-base"></div>
+      <div class="shaft-label"><b id="filledCount">0</b>/7 stacked</div>
+    </div>
+
+    <div class="board">
+      <div class="pool" id="pool"></div>
+      <div class="log mono" id="log"><span class="ok">$</span> awaiting first move<span class="cursor">▌</span></div>
+    </div>
+  </div>
+
+  <div class="finale" id="finale">
+    <div class="banner">uid=0(root) gid=0(root)</div>
+    <p>Root shell obtained — you just rebuilt CVE-2021-4034 in miniature. That's how one weak
+      credential and one unpatched SUID binary became a full compromise.</p>
+    <button class="replay" id="replay">↻ run it again</button>
+  </div>
+
+  <footer class="credit">local — 01Founders privilege-escalation write-up · full technical
+    breakdown on <a href="#" id="ghLink">GitHub</a></footer>
+</div>
+
+<script>
+(() => {
+  const STEPS = [
+    { id: 'recon', tag: 'RECON', label: 'Sweep the LAN, match the MAC', why: 'No visible IP — the target was found by matching a ping-sweep response to the VM\'s fixed MAC address, the one identifier immune to other devices joining and leaving the network.' },
+    { id: 'surface', tag: 'SURFACE', label: 'Full port scan: 3 doors open', why: 'FTP, SSH, and HTTP were open — each a possible way in, so each got checked before committing to a path.' },
+    { id: 'ruleout', tag: 'RULE-OUT', label: 'Check mod_copy, don\'t assume it', why: 'Anonymous FTP looked promising. One SITE HELP command ruled out an unauthenticated file-copy bug instead of guessing — dead end, confirmed.' },
+    { id: 'foothold', tag: 'FOOTHOLD', label: 'Small, targeted brute force wins', why: 'Three usernames, four passwords — built from a lead recon had already surfaced — found valid SSH creds in seconds. No mass wordlist needed.' },
+    { id: 'enumerate', tag: 'ENUMERATE', label: 'sudo -l empty → audit every SUID', why: 'With the easy privilege path closed, every program that can act as root got listed and checked, one by one.' },
+    { id: 'weakness', tag: 'WEAKNESS', label: 'Unpatched pkexec 0.105 found', why: 'Version and patch level were confirmed before touching an exploit — this build was missing the fix for a known CVE.' },
+    { id: 'root', tag: 'ROOT', label: 'PwnKit (CVE-2021-4034) → uid=0', why: 'One crafted argv[0] later, a root-owned SUID binary ran attacker code as root. Flag captured.' },
+  ];
+
+  const shaftEl = document.getElementById('shaft');
+  const poolEl = document.getElementById('pool');
+  const logEl = document.getElementById('log');
+  const finaleEl = document.getElementById('finale');
+  const filledCountEl = document.getElementById('filledCount');
+  const flashEl = document.getElementById('flash');
+  const replayBtn = document.getElementById('replay');
+
+  let nextSlot = 0;
+  let missesAtSlot = 0;
+
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function buildShaft() {
+    shaftEl.innerHTML = '';
+    STEPS.forEach((_, i) => {
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.dataset.index = i;
+      slot.textContent = `slot ${i + 1}`;
+      shaftEl.appendChild(slot);
+    });
+  }
+
+  function buildPool() {
+    poolEl.innerHTML = '';
+    shuffled(STEPS).forEach((step) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'card mono';
+      card.dataset.id = step.id;
+      card.innerHTML = `<span class="tag">${step.tag}</span>${step.label}`;
+      card.addEventListener('click', () => tryPlace(step, card));
+      poolEl.appendChild(card);
+    });
+  }
+
+  function log(html) {
+    const line = document.createElement('div');
+    line.innerHTML = html;
+    logEl.querySelector('.cursor')?.parentElement.remove();
+    logEl.appendChild(line);
+    const cursorLine = document.createElement('span');
+    cursorLine.className = 'cursor';
+    cursorLine.textContent = '▌';
+    logEl.appendChild(cursorLine);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function tryPlace(step, cardEl) {
+    if (nextSlot >= STEPS.length) return;
+    const expected = STEPS[nextSlot];
+    const slotEl = shaftEl.querySelector(`[data-index="${nextSlot}"]`);
+
+    if (step.id === expected.id) {
+      slotEl.classList.remove('hint');
+      slotEl.classList.add('filled');
+      slotEl.innerHTML = `<span class="tag" style="display:block;font-size:0.6rem;">${step.tag}</span>`;
+      cardEl.remove();
+      log(`<span class="ok">$ slot ${nextSlot + 1} ✓ ${step.tag}</span><span class="why">${step.why}</span>`);
+      nextSlot += 1;
+      missesAtSlot = 0;
+      filledCountEl.textContent = String(nextSlot);
+      if (nextSlot === STEPS.length) finish();
+    } else {
+      cardEl.classList.remove('reject');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('reject');
+      missesAtSlot += 1;
+      log(`<span class="no">$ slot ${nextSlot + 1} ✗ permission denied — wrong step</span>`);
+      if (missesAtSlot >= 2) {
+        slotEl.classList.add('hint');
+        log(`<span class="no">  hint: slot ${nextSlot + 1} wants a <b style="color:var(--amber)">${expected.tag}</b> move</span>`);
+      }
+    }
+  }
+
+  function finish() {
+    log(`<span class="ok">$ ./poc</span><span class="why">root shell obtained — see the banner above.</span>`);
+    finaleEl.classList.add('show');
+    flashEl.classList.remove('go');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('go');
+    burstConfetti();
+  }
+
+  function reset() {
+    nextSlot = 0;
+    missesAtSlot = 0;
+    filledCountEl.textContent = '0';
+    finaleEl.classList.remove('show');
+    buildShaft();
+    buildPool();
+    logEl.innerHTML = '<span class="ok">$</span> awaiting first move<span class="cursor">▌</span>';
+    confettiParticles = [];
+    if (confettiCtx) confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  replayBtn.addEventListener('click', reset);
+
+  const ghLink = document.getElementById('ghLink');
+  ghLink.addEventListener('click', (e) => e.preventDefault());
+
+  buildShaft();
+  buildPool();
+
+  /* ---------- ambient CRT scanlines ---------- */
+  const canvas = document.getElementById('crt');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w, h;
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+
+  /* ---------- confetti burst on completion ---------- */
+  const confettiCanvas = document.getElementById('confetti');
+  const confettiCtx = confettiCanvas.getContext('2d');
+  const CONFETTI_COLORS = ['#35f2ac', '#ffb454', '#eafff4', '#6ea8ff'];
+  let confettiParticles = [];
+  let confettiRaf = null;
+
+  function burstConfetti() {
+    if (reduceMotion) return;
+    const cw = confettiCanvas.width, ch = confettiCanvas.height;
+    const originX = cw / 2, originY = ch * 0.32;
+    confettiParticles = Array.from({ length: 140 }, () => {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 3 + Math.random() * 7;
+      return {
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2,
+        size: 4 + Math.random() * 5,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 0.3,
+        life: 0,
+        maxLife: 70 + Math.random() * 40,
+      };
+    });
+    if (!confettiRaf) confettiRaf = requestAnimationFrame(stepConfetti);
+  }
+
+  function stepConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    let alive = false;
+    for (const p of confettiParticles) {
+      if (p.life >= p.maxLife) continue;
+      alive = true;
+      p.life += 1;
+      p.vy += 0.12;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      const fade = Math.max(0, 1 - p.life / p.maxLife);
+      confettiCtx.save();
+      confettiCtx.globalAlpha = fade;
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.fillStyle = p.color;
+      confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+      confettiCtx.restore();
+    }
+    if (alive) {
+      confettiRaf = requestAnimationFrame(stepConfetti);
+    } else {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiRaf = null;
+    }
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  function drawStatic(t) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(53, 242, 172, 0.035)';
+    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    const glow = ctx.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.7);
+    glow.addColorStop(0, 'rgba(53, 242, 172, 0.05)');
+    glow.addColorStop(1, 'rgba(53, 242, 172, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (reduceMotion) {
+    drawStatic();
+  } else {
+    let raf;
+    function loop(t) {
+      drawStatic(t);
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+  }
+})();
+</script>
