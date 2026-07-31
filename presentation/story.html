@@ -53,6 +53,28 @@
     transition: width 0.1s linear;
   }
 
+  /* ============ PAUSE ============ */
+  body { cursor: pointer; }
+  .pause-badge {
+    position: fixed;
+    bottom: 1.4rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--ink) 80%, transparent);
+    padding: 0.5em 1.1em;
+    border-radius: 999px;
+    z-index: 101;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  body.paused .pause-badge { opacity: 1; visibility: visible; }
+
   /* ============ HERO ============ */
   .hero {
     min-height: 100vh;
@@ -403,6 +425,19 @@
     transform-origin: center center;
   }
   footer .mono { font-size: 1.25rem; color: var(--muted); }
+  .qr-block { display: inline-flex; flex-direction: column; align-items: center; gap: 0.6rem; margin-top: 1.6rem; }
+  .qr-block img {
+    width: 400px;
+    height: 400px;
+    border-radius: 10px;
+    border: 1px solid var(--rule);
+  }
+  .qr-block span {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.4;
+    text-align: center;
+  }
   footer a.btn {
     display: inline-block;
     margin-top: 1.2rem;
@@ -443,6 +478,7 @@
 <body>
 
 <div class="progress" id="progress"></div>
+<div class="pause-badge mono" id="pauseBadge">❚❚ paused — click to resume</div>
 
 <header class="hero" data-duration="10000">
   <div class="hero-grid"></div>
@@ -661,10 +697,14 @@ Congratulations, you have successfully completed the challenge!</span>
 </main>
 
 <footer data-duration="12000">
-  <div class="footer-content">
+  <div class="footer-content"> 
     <p class="mono">Full technical write-up, real commands, and the reproduction script:</p>
-    <a class="btn" href="README.md">README.md →</a>
-    <p class="mono" style="margin-top:2rem; opacity:.6;">local — 01Founders cybersecurity case study</p>
+    <a class="btn" href="README.md">README.md →</a> 
+    <p class="mono" style="margin-top:1.6rem; opacity:.6;">local — 01Founders cybersecurity case study</p>
+    <div class="qr-block">
+      <img src="qr_artistic.png" alt="QR code linking to the author's GitHub page" />
+      <span class="mono">Scan for more on GitHub</span>
+    </div>
   </div>
 </footer>
 
@@ -684,6 +724,8 @@ Congratulations, you have successfully completed the challenge!</span>
   let current = 0;
   let slideStart = 0;
   let advanceTimer = null;
+  let paused = false;
+  let pausedElapsed = 0;
 
   function fitSlide(slide) {
     const content = slide.querySelector('.scene-inner, .hero-content, .footer-content');
@@ -737,10 +779,33 @@ Congratulations, you have successfully completed the challenge!</span>
 
   function tick() {
     const before = durations.slice(0, current).reduce((a, b) => a + b, 0);
-    const elapsed = before + Math.min(performance.now() - slideStart, durations[current]);
+    const elapsedInSlide = paused ? pausedElapsed : Math.min(performance.now() - slideStart, durations[current]);
+    const elapsed = before + elapsedInSlide;
     progress.style.width = (elapsed / total * 100) + '%';
     requestAnimationFrame(tick);
   }
+
+  function pause() {
+    if (paused) return;
+    paused = true;
+    pausedElapsed = performance.now() - slideStart;
+    clearTimeout(advanceTimer);
+    document.body.classList.add('paused');
+  }
+
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    slideStart = performance.now() - pausedElapsed;
+    const remaining = Math.max(0, durations[current] - pausedElapsed);
+    advanceTimer = setTimeout(() => activate((current + 1) % slides.length), remaining);
+    document.body.classList.remove('paused');
+  }
+
+  document.body.addEventListener('click', (e) => {
+    if (e.target.closest('button, a, .flag-reveal2')) return;
+    paused ? resume() : pause();
+  });
 
   fitAllSlides();
   window.addEventListener('resize', fitAllSlides);

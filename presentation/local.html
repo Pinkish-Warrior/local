@@ -515,6 +515,21 @@
   @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
   .list-plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 0.5rem; font-size: 1.05rem; }
 
+  /* ============ QR CODE ============ */
+  .qr-block { display: inline-flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+  .qr-block img {
+    width: 92px;
+    height: 92px;
+    border-radius: 10px;
+    border: 1px solid var(--rule);
+  }
+  .qr-block span {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.4;
+    text-align: center;
+  }
+
   /* ============ GLOSSARY HOVER ============ */
   .gloss {
     position: relative;
@@ -1013,6 +1028,10 @@ flowchart TD
           <dt>path</dt><dd><code>ftp</code> (SSH, weak creds) → <code>root</code> (CVE-2021-4034)</dd>
           <dt>captured</dt><dd>2026-07-23 17:37 BST — before any write-up commit</dd>
         </dl>
+        <div class="qr-block">
+          <img src="qr_artistic.png" alt="QR code linking to the author's GitHub page" />
+          <span class="mono">Scan for more on GitHub</span>
+        </div>
       </div>
     </section>
 
