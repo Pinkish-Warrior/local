@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Anatomy of a Root Shell</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%94%93</text></svg>" />
+<style>
+  :root {
+    --bg: #081310;
+    --ink: #d8f5e6;
+    --ink-soft: #9fc2b3;
+    --surface: #0e1a16;
+    --surface-2: #14231d;
+    --rule: rgba(216, 245, 230, 0.14);
+    --accent: #2fe6ac;
+    --accent-ink: #06120d;
+    --accent-2: #6ea8ff;
+    --danger: #ff6b6b;
+    --muted: #7d9a8d;
+
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas,
+      "Liberation Mono", monospace;
+    --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-mono); margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+  code, .mono { font-family: var(--font-mono); }
+  a { color: var(--accent); }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+
+  /* ============ PROGRESS BAR ============ */
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    z-index: 100;
+    transition: width 0.1s linear;
+  }
+
+  /* ============ HERO ============ */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px),
+      linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(ellipse at center, black 0%, transparent 72%);
+    opacity: 0.6;
+  }
+  .hero-dot {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 14px 3px color-mix(in srgb, var(--accent) 70%, transparent);
+    animation: floaty 7s ease-in-out infinite;
+  }
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50% { transform: translateY(-16px); opacity: 1; }
+  }
+  .hero-eyebrow {
+    position: relative;
+    font-family: var(--font-mono);
+    font-size: 1.21875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.2rem;
+  }
+  .hero h1 {
+    position: relative;
+    font-size: clamp(3.75rem, 10.9375vw, 7.8125rem);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    max-width: 16ch;
+  }
+  .hero p.sub {
+    position: relative;
+    margin-top: 1.4rem;
+    font-family: var(--font-serif);
+    font-size: 1.796875rem;
+    color: var(--ink-soft);
+    max-width: 46ch;
+  }
+  /* ============ SCENES ============ */
+  .scene {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1.5rem;
+    position: relative;
+  }
+  .scene-inner {
+    max-width: 720px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1.6rem;
+    opacity: 0;
+    transform: translateY(28px) scale(var(--fit-scale, 1));
+    transform-origin: center center;
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .scene-inner.in-view { opacity: 1; transform: translateY(0) scale(var(--fit-scale, 1)); }
+
+  .scene-num {
+    font-family: var(--font-mono);
+    font-size: 1.15625rem;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .scene h2 {
+    font-size: clamp(2.5rem, 6.25vw, 3.90625rem);
+    max-width: 20ch;
+  }
+  .scene .lede {
+    font-family: var(--font-serif);
+    font-size: 1.6875rem;
+    color: var(--ink-soft);
+    max-width: 52ch;
+  }
+
+  .evidence {
+    width: 100%;
+    max-width: 560px;
+    background: #05100b;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 1.28125rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.6);
+  }
+  .evidence-bar {
+    padding: 0.5rem 0.9rem;
+    border-bottom: 1px solid var(--rule);
+    font-size: 1.0625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .evidence pre { margin: 0; padding: 1rem 1.1rem; white-space: pre-wrap; word-break: break-word; }
+  .evidence .g { color: var(--accent); }
+  .evidence .b { color: var(--accent-2); }
+  .evidence .d { color: var(--muted); }
+  .evidence .r { color: var(--danger); }
+
+  /* ---------- scene 1: radar ---------- */
+  .radar-wrap { position: relative; width: 220px; height: 220px; margin: 0.5rem auto; }
+  .radar-ring {
+    position: absolute; inset: 0;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+  }
+  .radar-ring:nth-child(2) { inset: 30px; }
+  .radar-ring:nth-child(3) { inset: 60px; }
+  .radar-ring:nth-child(4) { inset: 90px; }
+  .radar-sweep {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent 28%);
+    opacity: 0;
+  }
+  .in-view .radar-sweep { opacity: 1; animation: sweep 2.6s linear infinite; }
+  @keyframes sweep { to { transform: rotate(360deg); } }
+  .radar-target {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+    top: 22%; left: 68%;
+    opacity: 0;
+  }
+  .in-view .radar-target {
+    opacity: 1;
+    animation: ping-target 1.8s ease-out 1.4s infinite;
+  }
+  @keyframes ping-target {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+    70% { box-shadow: 0 0 0 16px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .mac-tag {
+    font-family: var(--font-mono);
+    font-size: 1.1875rem;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--rule));
+    border-radius: 999px;
+    padding: 0.4em 0.9em;
+  }
+
+  /* ---------- scene 2: ports ---------- */
+  .ports-row { display: flex; gap: 1.2rem; flex-wrap: wrap; justify-content: center; }
+  .port-card {
+    width: 168px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 1.1rem 1rem;
+    text-align: left;
+    transform: scaleY(0.6);
+    transform-origin: top;
+    opacity: 0.35;
+    filter: grayscale(1);
+    transition: transform 0.5s ease, opacity 0.5s ease, filter 0.5s ease, border-color 0.5s ease;
+  }
+  .in-view .port-card { transform: scaleY(1); opacity: 1; filter: grayscale(0); }
+  .in-view .port-card:nth-child(1) { transition-delay: 0.1s; }
+  .in-view .port-card:nth-child(2) { transition-delay: 0.45s; }
+  .in-view .port-card:nth-child(3) { transition-delay: 0.8s; }
+  .port-card .num { font-family: var(--font-mono); font-size: 2.34375rem; color: var(--accent); }
+  .port-card .svc { font-family: var(--font-mono); font-size: 1.21875rem; color: var(--ink); margin-top: 0.3rem; display:block; }
+  .port-card .ver { font-size: 1.1875rem; color: var(--muted); margin-top: 0.2rem; display:block; }
+
+  /* ---------- scene 4: hydra ticker ---------- */
+  .ticker {
+    font-family: var(--font-mono);
+    font-size: 1.71875rem;
+    background: #05100b;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 1.2rem 1.6rem;
+    color: var(--muted);
+    min-width: 260px;
+  }
+  .ticker .hit { color: var(--accent); font-weight: 700; }
+
+  /* ---------- scene 6: SUID list ---------- */
+  .suid-list {
+    width: 100%;
+    max-width: 480px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 1.28125rem;
+    background: #05100b;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    max-height: 220px;
+    overflow-y: auto;
+    color: var(--muted);
+  }
+  .suid-list .hit {
+    color: var(--accent);
+    font-weight: 700;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    display: inline-block;
+    padding: 0.05em 0.4em;
+    border-radius: 4px;
+  }
+
+  /* ---------- scene 7: lock break ---------- */
+  .lock-wrap { position: relative; width: 120px; height: 120px; margin: 0 auto; }
+  .lock-shackle {
+    position: absolute;
+    left: 30px; top: 6px;
+    width: 60px; height: 50px;
+    border: 8px solid var(--muted);
+    border-bottom: none;
+    border-radius: 30px 30px 0 0;
+    transition: transform 0.8s cubic-bezier(.4,1.8,.4,1), border-color 0.5s;
+  }
+  .lock-body {
+    position: absolute;
+    left: 14px; top: 46px;
+    width: 92px; height: 68px;
+    background: var(--muted);
+    border-radius: 10px;
+    transition: transform 0.6s ease 0.3s, background 0.5s 0.3s;
+  }
+  .in-view .lock-shackle { transform: translate(38px, -10px) rotate(35deg); border-color: var(--danger); }
+  .in-view .lock-body { transform: translateY(6px) rotate(-4deg); background: var(--danger); }
+  .root-prompt {
+    font-family: var(--font-mono);
+    font-size: 2.03125rem;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.6s ease 1s;
+  }
+  .in-view .root-prompt { opacity: 1; }
+
+  /* ---------- scene 8: flag ---------- */
+  .flag-reveal2 {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    cursor: default;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+  .flag-banner {
+    background: #05100b;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 1.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    line-height: 1.15;
+    color: var(--accent);
+    white-space: pre;
+    overflow-x: auto;
+    text-align: left;
+  }
+  .flag-line {
+    filter: blur(10px);
+    transition: filter 0.35s;
+    color: var(--accent);
+  }
+  .flag-reveal2[aria-pressed="true"] .flag-line { filter: blur(0); }
+  .flag-reveal2-label {
+    position: absolute;
+    bottom: 0.7rem; left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 1.09375rem;
+    color: var(--accent-ink);
+    background: color-mix(in srgb, var(--ink) 75%, transparent);
+    padding: 0.4em 0.9em;
+    border-radius: 999px;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .flag-reveal2[aria-pressed="true"] .flag-reveal2-label { opacity: 0; }
+
+  /* ---------- scene 9: fixes ---------- */
+  .fix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; width: 100%; text-align: left; }
+  @media (max-width: 760px) { .fix-grid { grid-template-columns: 1fr; } }
+  .fix-card {
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 1.1rem;
+    font-size: 1.34375rem;
+  }
+  .fix-card .tag {
+    font-family: var(--font-mono);
+    font-size: 1.0625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--danger);
+  }
+  .fix-card .fix-tag {
+    font-family: var(--font-mono);
+    font-size: 1.0625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-top: 0.6rem;
+  }
+  .fix-card p { margin-top: 0.3rem; color: var(--ink-soft); font-size: 1.34375rem; }
+
+  /* ============ FOOTER ============ */
+  footer {
+    padding: 2rem 1.5rem;
+    text-align: center;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-content, .footer-content {
+    transform: scale(var(--fit-scale, 1));
+    transform-origin: center center;
+  }
+  footer .mono { font-size: 1.25rem; color: var(--muted); }
+  footer a.btn {
+    display: inline-block;
+    margin-top: 1.2rem;
+    font-family: var(--font-mono);
+    font-size: 1.328125rem;
+    padding: 0.7em 1.3em;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+  }
+  footer a.btn:hover { background: var(--accent); color: var(--accent-ink); }
+
+  /* ============ SLIDESHOW ============ */
+  /* Overrides the in-flow hero/scene/footer rules above: each becomes a
+     full-screen slide, and JS toggles .active on a timer — no scroll, no click. */
+  .hero, .scene, footer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    min-height: 0;
+    margin: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease;
+    z-index: 1;
+  }
+  .hero.active, .scene.active, footer.active {
+    opacity: 1;
+    visibility: visible;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header class="hero" data-duration="10000">
+  <div class="hero-grid"></div>
+  <div class="hero-dot" style="top:22%; left:18%; animation-delay:0s;"></div>
+  <div class="hero-dot" style="top:64%; left:82%; animation-delay:1.4s;"></div>
+  <div class="hero-dot" style="top:78%; left:30%; animation-delay:2.8s;"></div>
+  <div class="hero-dot" style="top:30%; left:74%; animation-delay:4s;"></div>
+  <div class="hero-content">
+    <span class="hero-eyebrow">A privilege escalation, reproduced live</span>
+    <h1>Anatomy of a Root Shell</h1>
+    <p class="sub">One virtual machine. No hints, no visible IP. Every step below is real,
+      unedited output captured from an actual run — not a re-enactment.</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- SCENE 1 — RADAR -->
+  <section class="scene" data-scene="1" data-duration="10000">
+    <div class="scene-inner">
+      <span class="scene-num">01 — Reconnaissance</span>
+      <h2>Somewhere on this network, a target is waiting</h2>
+      <p class="lede">No IP address was given. The only way in was to sweep the local network
+        and recognize the one device that matched a known fingerprint.</p>
+      <div class="radar-wrap">
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-sweep"></div>
+        <div class="radar-target"></div>
+      </div>
+      <span class="mac-tag">MAC B2:30:ED:D9:C7:D5 — matched</span>
+    </div>
+  </section>
+
+  <!-- SCENE 2 — PORTS -->
+  <section class="scene" data-scene="2" data-duration="12000">
+    <div class="scene-inner">
+      <span class="scene-num">02 — Surface Mapping</span>
+      <h2>Three doors, left open by default</h2>
+      <p class="lede">A full port sweep of the target turned up exactly three live services —
+        each one a potential way in.</p>
+      <div class="ports-row">
+        <div class="port-card">
+          <span class="num">21</span>
+          <span class="svc">FTP</span>
+          <span class="ver">ProFTPD</span>
+        </div>
+        <div class="port-card">
+          <span class="num">22</span>
+          <span class="svc">SSH</span>
+          <span class="ver">OpenSSH 7.2p2</span>
+        </div>
+        <div class="port-card">
+          <span class="num">80</span>
+          <span class="svc">HTTP</span>
+          <span class="ver">Apache 2.4.18</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3 — FTP DEAD END -->
+  <section class="scene" data-scene="3" data-duration="16000">
+    <div class="scene-inner">
+      <span class="scene-num">03 — A Lead, Checked, Not Assumed</span>
+      <h2>A folder nobody locked</h2>
+      <p class="lede">Port 21 allowed anonymous login — no credentials needed. Two files sat
+        inside. The natural next question: was a known unauthenticated file-copy bug
+        (<code>mod_copy</code>) also enabled? One command settled it.</p>
+      <div class="evidence">
+        <div class="evidence-bar">ftp — anonymous session</div>
+        <pre><span class="d">$ curl ftp://TARGET/</span>
+-rw-r--r--   1 0   0    87 life.c
+-rw-r--r--   1 0   0   321 template.html
+
+<span class="d">$ curl -v -Q "SITE HELP" ftp://TARGET/</span>
+214-The following SITE commands are recognized
+ HELP
+ CHGRP
+ CHMOD
+214 Direct comments to root@ubuntu
+<span class="g">→ no CPFR/CPTO — mod_copy not present, dead end ruled out</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4 — HYDRA -->
+  <section class="scene" data-scene="4" data-duration="12000">
+    <div class="scene-inner">
+      <span class="scene-num">04 — Not Guessing. Testing.</span>
+      <h2>A small, informed list beats a big blind one</h2>
+      <p class="lede">SSH allowed password login. Instead of a 10,000-line dictionary, the
+        list fed to the brute-forcer was three usernames and four passwords — built around the
+        <code>ftp</code> account the recon step had already surfaced.</p>
+      <div class="ticker mono" id="hydraTicker">ftp : password</div>
+    </div>
+  </section>
+
+  <!-- SCENE 5 — FOOTHOLD -->
+  <section class="scene" data-scene="5" data-duration="12000">
+    <div class="scene-inner">
+      <span class="scene-num">05 — Foothold</span>
+      <h2>The door opens</h2>
+      <div class="evidence">
+        <div class="evidence-bar">ssh — TARGET</div>
+        <pre><span class="d">$ ssh ftp@TARGET</span>
+<span class="g">uid=1001(ftp) gid=1001(ftp) groups=1001(ftp)</span>
+Linux ubuntu 4.4.0-194-generic x86_64 GNU/Linux</pre>
+      </div>
+      <p class="lede">In — but only as an unprivileged service account. Everything from here is
+        about turning that into <em>root</em>.</p>
+    </div>
+  </section>
+
+  <!-- SCENE 6 — SUID AUDIT -->
+  <section class="scene" data-scene="6" data-duration="14000">
+    <div class="scene-inner">
+      <span class="scene-num">06 — The Checklist</span>
+      <h2>When the easy path is closed, audit everything</h2>
+      <p class="lede"><code>sudo -l</code> gave nothing to abuse. So: every program on the box
+        that can act as root, printed as one list.</p>
+      <div class="suid-list mono">/bin/ping
+/bin/mount
+/bin/su
+/usr/bin/gpasswd
+/usr/bin/chfn
+/usr/bin/passwd
+/usr/bin/chsh
+<span class="hit">/usr/bin/pkexec</span>
+/usr/bin/at
+/usr/bin/newgrp
+/usr/bin/sudo
+/usr/lib/snapd/snap-confine
+/usr/lib/openssh/ssh-keysign</div>
+      <p class="lede" style="font-size:1.4375rem;">One entry stood out: <code>pkexec</code>,
+        version <strong>0.105</strong> — a known-vulnerable build.</p>
+    </div>
+  </section>
+
+  <!-- SCENE 7 — PWNKIT -->
+  <section class="scene" data-scene="7" data-duration="12000">
+    <div class="scene-inner">
+      <span class="scene-num">07 — CVE-2021-4034 · PwnKit</span>
+      <h2>One bug, and the floor gives way</h2>
+      <p class="lede"><code>pkexec</code> mishandles being invoked with no arguments — enough
+        for an unprivileged user to smuggle in malicious code that runs with root's power
+        instead of the intended command.</p>
+      <div class="lock-wrap">
+        <div class="lock-shackle"></div>
+        <div class="lock-body"></div>
+      </div>
+      <p class="root-prompt mono">uid=0(root) gid=0(root)</p>
+    </div>
+  </section>
+
+  <!-- SCENE 8 — FLAG -->
+  <section class="scene" data-scene="8" data-duration="16000">
+    <div class="scene-inner">
+      <span class="scene-num">08 — Proof</span>
+      <h2>Root, confirmed</h2>
+      <p class="lede">Blurred on purpose — the point is that it's reachable, not what it says.
+        Click if you want to see it anyway.</p>
+      <button type="button" class="flag-reveal2" id="flagReveal2" aria-pressed="false">
+        <div class="flag-banner mono"><span class="d">  /$$$$$$    /$$
+ /$$$_  $$ /$$$$
+| $$$$\ $$|_  $$
+| $$ $$ $$  | $$
+| $$\ $$$$  | $$
+| $$ \ $$$  | $$
+|  $$$$$$/ /$$$$$$
+ \______/ |______/
+
+Congratulations, you have successfully completed the challenge!</span>
+<span class="flag-line">Flag: 01Talent@nokOpA3eToFrU8r5sW1dipe2aky</span></div>
+        <span class="flag-reveal2-label mono">revealing…</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- SCENE 9 — WHY IT WORKED -->
+  <section class="scene" data-scene="9" data-duration="18000">
+    <div class="scene-inner" style="max-width:920px;">
+      <span class="scene-num">09 — Why It Worked</span>
+      <h2>Three small gaps. One full compromise.</h2>
+      <div class="fix-grid">
+        <div class="fix-card">
+          <span class="tag">Gap</span>
+          <p><strong>Anonymous FTP</strong> exposed a folder that overlapped the real web
+            root.</p>
+          <span class="fix-tag">Fix</span>
+          <p>Disable anonymous login unless the server is meant to be a public drop.</p>
+        </div>
+        <div class="fix-card">
+          <span class="tag">Gap</span>
+          <p><strong>A service account</strong> (<code>ftp</code>) had a password identical to
+            its username.</p>
+          <span class="fix-tag">Fix</span>
+          <p>Key-only auth, and no interactive shell for service accounts.</p>
+        </div>
+        <div class="fix-card">
+          <span class="tag">Gap</span>
+          <p><strong>An unpatched SUID binary</strong> (<code>pkexec</code> 0.105) sat
+            unnoticed on the box.</p>
+          <span class="fix-tag">Fix</span>
+          <p>Patch polkit, and audit the SUID set on a schedule, not just once.</p>
+        </div>
+      </div>
+      <p class="lede" style="margin-top:.6rem;">No single one of these would have been fatal
+        alone. Together, they were a straight line from an anonymous FTP login to a root
+        shell.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer data-duration="12000">
+  <div class="footer-content">
+    <p class="mono">Full technical write-up, real commands, and the reproduction script:</p>
+    <a class="btn" href="README.md">README.md →</a>
+    <p class="mono" style="margin-top:2rem; opacity:.6;">local — 01Founders cybersecurity case study</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const progress = document.getElementById('progress');
+  const slides = Array.from(document.querySelectorAll('.hero, .scene, footer'));
+  const DEFAULT_DURATION = 12000;
+  const durations = slides.map(el => Number(el.dataset.duration) || DEFAULT_DURATION);
+  const total = durations.reduce((a, b) => a + b, 0);
+
+  const combos = ['ftp : ftp123', 'root : admin', 'admin : password', 'ftp : admin', 'root : ftp123'];
+  const hit = 'ftp : ftp';
+  const ticker = document.getElementById('hydraTicker');
+  const flagReveal = document.getElementById('flagReveal2');
+
+  let current = 0;
+  let slideStart = 0;
+  let advanceTimer = null;
+
+  function fitSlide(slide) {
+    const content = slide.querySelector('.scene-inner, .hero-content, .footer-content');
+    if (!content) return;
+    content.style.setProperty('--fit-scale', 1);
+    const cs = getComputedStyle(slide);
+    const availW = slide.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = slide.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const rect = content.getBoundingClientRect();
+    const scale = Math.min(1, availW / rect.width, availH / rect.height);
+    content.style.setProperty('--fit-scale', scale);
+  }
+
+  function fitAllSlides() {
+    slides.forEach(fitSlide);
+  }
+
+  function playTicker() {
+    if (!ticker) return;
+    ticker.textContent = 'ftp : password';
+    let i = 0;
+    const spin = setInterval(() => {
+      ticker.textContent = combos[i % combos.length];
+      i++;
+      if (i > 9) {
+        clearInterval(spin);
+        ticker.innerHTML = '<span class="hit">' + hit + ' ✓</span>';
+      }
+    }, 140);
+  }
+
+  function activate(index) {
+    slides.forEach((el, i) => {
+      el.classList.toggle('active', i === index);
+      const inner = el.querySelector('.scene-inner');
+      if (inner) inner.classList.toggle('in-view', i === index);
+    });
+    if (flagReveal) flagReveal.setAttribute('aria-pressed', 'false');
+
+    const el = slides[index];
+    if (el.dataset.scene === '4') playTicker();
+    if (el.dataset.scene === '8' && flagReveal) {
+      setTimeout(() => flagReveal.setAttribute('aria-pressed', 'true'), 1500);
+    }
+
+    current = index;
+    slideStart = performance.now();
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(() => activate((current + 1) % slides.length), durations[index]);
+  }
+
+  function tick() {
+    const before = durations.slice(0, current).reduce((a, b) => a + b, 0);
+    const elapsed = before + Math.min(performance.now() - slideStart, durations[current]);
+    progress.style.width = (elapsed / total * 100) + '%';
+    requestAnimationFrame(tick);
+  }
+
+  fitAllSlides();
+  window.addEventListener('resize', fitAllSlides);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitAllSlides);
+  }
+
+  activate(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
