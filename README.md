@@ -419,3 +419,5 @@ shouldn't be privileged or is out of date.
   alternative was consciously ruled out versus just not tried.
 - **Single VM run.** Everything here reflects one successful pass; there's no note on whether the
   steps were re-verified from a clean snapshot to confirm reproducibility.
+
+  ![Human Led AI Enhanced](https://img.shields.io/badge/Human%20Led-AI%20Enhanced%20with%20Claude%20Sonnet%205.0-D97757?logo=anthropic&logoColor=white)
