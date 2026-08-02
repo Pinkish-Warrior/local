@@ -1,0 +1,536 @@
+<title>local — Presentation Prep</title>
+<style>
+  :root {
+    --bg: #0b1512;
+    --surface: #12211c;
+    --surface-2: #17281f;
+    --ink: #eaf6f0;
+    --ink-soft: #9fc2b3;
+    --muted: #6f8c80;
+    --rule: rgba(234, 246, 240, 0.12);
+    --accent: #2fe6ac;
+    --accent-ink: #06120d;
+    --accent-2: #6ea8ff;
+    --warn: #ff9a6b;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f7f5;
+    --surface: #ffffff;
+    --surface-2: #eaf1ed;
+    --ink: #0d1b16;
+    --ink-soft: #3d5a4d;
+    --muted: #6f8c80;
+    --rule: rgba(13, 27, 22, 0.12);
+    --accent: #0e8f68;
+    --accent-ink: #f3fff9;
+    --accent-2: #2563eb;
+    --warn: #c65a2e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-2: #eaf1ed;
+      --ink: #0d1b16;
+      --ink-soft: #3d5a4d;
+      --muted: #6f8c80;
+      --rule: rgba(13, 27, 22, 0.12);
+      --accent: #0e8f68;
+      --accent-ink: #f3fff9;
+      --accent-2: #2563eb;
+      --warn: #c65a2e;
+      color-scheme: light;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  code, .mono { font-family: var(--font-mono); }
+  h1, h2, h3 { font-family: var(--font-mono); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+
+  .shell {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 6rem;
+  }
+
+  /* ---------- masthead ---------- */
+  .masthead { margin-bottom: 3rem; }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.9rem;
+  }
+  h1.title { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.08; }
+  .masthead .dek {
+    margin-top: 0.9rem;
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    max-width: 58ch;
+  }
+
+  /* ---------- toc ---------- */
+  .toc {
+    margin-top: 1.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+  .toc a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    border: 1px solid var(--rule);
+    padding: 0.4em 0.8em;
+    border-radius: 999px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .toc a:hover { border-color: var(--accent); color: var(--accent); }
+  .toc a.roadmap { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); color: var(--accent); }
+
+  /* ---------- sections ---------- */
+  section { margin-top: 3.6rem; scroll-margin-top: 2rem; }
+  .section-num {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  h2.section-title {
+    font-size: clamp(1.35rem, 3.4vw, 1.7rem);
+    margin-top: 0.4rem;
+    margin-bottom: 1.4rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* ---------- pitch ---------- */
+  .pitch {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 1.3rem 1.5rem;
+    font-size: 1.05rem;
+    color: var(--ink);
+  }
+
+  /* ---------- story timeline ---------- */
+  .beat {
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    gap: 0 1rem;
+  }
+  .beat + .beat { margin-top: 1.5rem; }
+  .beat .n {
+    font-family: var(--font-mono);
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding-top: 0.2rem;
+  }
+  .beat h3 { font-size: 1.02rem; margin-bottom: 0.35rem; }
+  .beat p { color: var(--ink-soft); font-size: 0.96rem; }
+  .beat .say {
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--accent);
+    display: flex;
+    gap: 0.5em;
+  }
+  .beat .say::before { content: "»"; opacity: 0.7; }
+
+  /* ---------- facts ---------- */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+  }
+  @media (max-width: 560px) { .facts { grid-template-columns: 1fr; } }
+  .fact { background: var(--surface); padding: 0.8rem 1rem; }
+  .fact dt { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .fact dd { margin: 0.3rem 0 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* ---------- qa ---------- */
+  .qa { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .qa + .qa { margin-top: 0.7rem; }
+  .qa summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 0.95rem 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: var(--surface);
+    display: flex;
+    gap: 0.7em;
+    align-items: baseline;
+  }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::before { content: "Q"; color: var(--accent); font-weight: 700; flex: none; }
+  .qa summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .qa[open] summary { border-bottom: 1px solid var(--rule); }
+  .qa .a {
+    padding: 1rem 1.1rem 1.1rem 2.4rem;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    background: var(--surface-2);
+  }
+  .qa .a strong { color: var(--ink); }
+
+  /* ---------- gaps ---------- */
+  .gap {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.2rem 0.9rem;
+    align-items: baseline;
+    padding: 0.9rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  .gap:last-child { border-bottom: 1px solid var(--rule); }
+  .gap .tag {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--warn);
+    padding: 0.2em 0.55em;
+    border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--rule));
+    border-radius: 4px;
+    white-space: nowrap;
+    height: fit-content;
+  }
+  .gap p { font-size: 0.92rem; color: var(--ink-soft); grid-column: 1 / -1; }
+  .gap .line { display: flex; gap: 0.9rem; align-items: baseline; }
+
+  footer.end {
+    margin-top: 4rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    section { animation: rise 0.5s ease both; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+</style>
+
+<div class="shell">
+
+  <div class="masthead">
+    <span class="kicker">Presentation prep — internal use</span>
+    <h1 class="title">Recon to Root, Cold</h1>
+    <p class="dek">Everything you need to talk through the <code>local</code> privilege-escalation
+      audit without notes: the story in plain language, the facts that need to be exact, and the
+      questions most likely to come up — including the ones that probe the gaps.</p>
+    <nav class="toc">
+      <a class="roadmap" href="roadmap.html" target="_blank" rel="noopener">↺ roadmap</a>
+      <a href="#pitch">Elevator pitch</a>
+      <a href="#story">The story</a>
+      <a href="#facts">Cold facts</a>
+      <a href="#qa">Q&amp;A</a>
+      <a href="#gaps">Gaps to own</a>
+    </nav>
+  </div>
+
+  <section id="pitch">
+    <span class="section-num">00</span>
+    <h2 class="section-title">Elevator pitch</h2>
+    <div class="pitch">
+      "I was given a VM with no visible IP and told to get root. I found it on the network by MAC
+      address, mapped three open services, ruled out one FTP exploit with a single command instead
+      of assuming it, then got in over SSH with a small credential list I built from what recon had
+      already told me — not a mass wordlist. Once inside, <code>sudo -l</code> was empty, so I
+      audited every SUID binary on the box and found an unpatched <code>pkexec</code> — PwnKit,
+      CVE-2021-4034. One PoC later I had a root shell and the flag."
+    </div>
+  </section>
+
+  <section id="story">
+    <span class="section-num">01</span>
+    <h2 class="section-title">The story, beat by beat</h2>
+
+    <div class="beat">
+      <span class="n">1</span>
+      <div>
+        <h3>Setup — verify before you trust it</h3>
+        <p>The provided VirtualBox <code>.ova</code> doesn't run on Apple Silicon, so the UTM
+          asset was used instead — and its SHA1 was checked against the published value before
+          import, ruling out a corrupted or tampered file up front.</p>
+        <div class="say">"First move was verifying the image hadn't been tampered with — SHA1
+          matched before I even opened it."</div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">2</span>
+      <div>
+        <h3>Find the target — no IP, no shortcuts</h3>
+        <p>Bridged networking (not NAT) put the VM on the real LAN, which is what made "find the IP
+          yourself" a real exercise instead of a formality. A ping sweep of the subnet, matched
+          against the VM's known virtual NIC MAC address, confirmed the target.</p>
+        <div class="say">"NAT would've hidden it behind the host — bridged mode plus a MAC-matched
+          <code>nmap -sn</code> sweep is what actually answers the challenge's question."</div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">3</span>
+      <div>
+        <h3>Map the surface</h3>
+        <p>Think of a computer as a building with thousands of numbered doors ("ports"), and almost
+          all of them are locked and unused. A port scan just knocks on every door and notes which
+          ones answer. Here, three did — an FTP door (for transferring files), an SSH door (for
+          remote logins), and a web server. Each open door is a program that could have a way in, so
+          each one needed a look before deciding where to push.</p>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">4</span>
+      <div>
+        <h3>Chase a lead, then rule it out properly</h3>
+        <p>Anonymous FTP was open and mirrored the web root — tempting. The natural next question
+          was whether <code>mod_copy</code> (CVE-2015-3306), an unauthenticated file-copy bug, was
+          enabled too. One <code>SITE HELP</code> command settled it: not present. Dead end,
+          confirmed rather than assumed — and the FTP find was repurposed as recon instead of
+          discarded.</p>
+        <div class="say">"I didn't just try the exploit and fail — I checked the server's own
+          advertised capabilities first. That's the difference between ruling something out and
+          getting lucky."</div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">5</span>
+      <div>
+        <h3>A small, informed brute-force — not a big blind one</h3>
+        <p>SSH accepted password auth. Instead of a mass wordlist, the list fed to <code>hydra</code>
+          was three usernames and four passwords, built around the <code>ftp</code> account already
+          surfaced by recon. It found <code>ftp:ftp</code> in seconds.</p>
+        <div class="say">"A 10,000-line dictionary against a live service is slow, noisy, and easy
+          to misread. A short list built from what I already knew found the real answer fast."</div>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">6</span>
+      <div>
+        <h3>Foothold, then the real work starts</h3>
+        <p>SSH in as <code>ftp</code> — an unprivileged service account. Everything from here is
+          about turning that into root.</p>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">7</span>
+      <div>
+        <h3>The easy door was closed, so audit everything</h3>
+        <p><code>sudo -l</code> came back empty — nothing to abuse there. So the next step was a
+          full SUID audit (<code>find / -perm -4000 -type f</code>): every program on the box that
+          can act as root, printed as one list. <code>pkexec</code> stood out.</p>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">8</span>
+      <div>
+        <h3>Confirm before you fire</h3>
+        <p><code>pkexec --version</code> showed 0.105; <code>dpkg</code> confirmed no
+          <code>+esm1</code> backport. Unpatched, and vulnerable to CVE-2021-4034 (PwnKit) — checked
+          before running anything, not assumed.</p>
+      </div>
+    </div>
+
+    <div class="beat">
+      <span class="n">9</span>
+      <div>
+        <h3>Root, and the flag</h3>
+        <p><code>pkexec</code> mishandles an empty <code>argv[0]</code>, letting an unprivileged
+          user smuggle in a malicious <code>GCONV_PATH</code> that glibc loads during error
+          formatting — arbitrary code, running as root via a root-owned SUID binary. The public PoC
+          returned <code>uid=0(root)</code>. <code>cat /root/root.txt</code> closed it out.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="facts">
+    <span class="section-num">02</span>
+    <h2 class="section-title">Cold facts — have these exact</h2>
+    <dl class="facts">
+      <div class="fact"><dt>Target IP</dt><dd>10.106.3.28</dd></div>
+      <div class="fact"><dt>Attacker / host IP</dt><dd>10.106.3.38 (en8, bridged)</dd></div>
+      <div class="fact"><dt>Matched MAC</dt><dd>B2:30:ED:D9:C7:D5</dd></div>
+      <div class="fact"><dt>Open ports</dt><dd>21 FTP · 22 SSH · 80 HTTP</dd></div>
+      <div class="fact"><dt>Service versions</dt><dd>ProFTPD · OpenSSH 7.2p2 · Apache 2.4.18</dd></div>
+      <div class="fact"><dt>OS fingerprint</dt><dd>Ubuntu 16.04 (kernel 4.4.0-194)</dd></div>
+      <div class="fact"><dt>Valid creds</dt><dd>ftp : ftp (SSH)</dd></div>
+      <div class="fact"><dt>Ruled-out CVE</dt><dd>2015-3306 (mod_copy) — absent</dd></div>
+      <div class="fact"><dt>Exploited CVE</dt><dd>2021-4034 — PwnKit</dd></div>
+      <div class="fact"><dt>Vulnerable binary</dt><dd>pkexec 0.105 (no +esm1)</dd></div>
+      <div class="fact"><dt>Image SHA1</dt><dd>d4a40ca5…0000e0</dd></div>
+      <div class="fact"><dt>Flag captured</dt><dd>2026-07-23 17:37 BST</dd></div>
+    </dl>
+  </section>
+
+  <section id="qa">
+    <span class="section-num">03</span>
+    <h2 class="section-title">Questions to expect</h2>
+
+    <details class="qa" open>
+      <summary>What is privilege escalation, in your own words?</summary>
+      <div class="a">Exploiting a bug, misconfiguration, or design flaw to gain access beyond what
+        an account is normally granted. <strong>This one's vertical</strong>: the unprivileged
+        <code>ftp</code> account, reached over SSH, escalating to full <code>root</code> — not
+        lateral access to someone else's files.</div>
+    </details>
+
+    <details class="qa">
+      <summary>Why bridged networking instead of NAT?</summary>
+      <div class="a">NAT would put the guest behind the host's virtual router, hiding it from the
+        real network and defeating the point of the "no visible IP" constraint. Bridged mode gives
+        the VM a genuine LAN address, so finding it is an actual exercise — solved with a
+        MAC-matched <code>nmap -sn</code> sweep, not a shortcut.</div>
+    </details>
+
+    <details class="qa">
+      <summary>Why trust the MAC match instead of just guessing the newest host?</summary>
+      <div class="a">A live shared network has dozens of other hosts that sleep, wake, and rejoin
+        independently of anything you're doing — a naive "what's new since I booted the VM" diff
+        gets fooled by that churn. The VM's MAC address is fixed in its <code>.utm</code> bundle
+        and never changes across boots, so matching on it is the one identifier immune to that
+        noise.</div>
+    </details>
+
+    <details class="qa">
+      <summary>What is <code>mod_copy</code> and why did you check for it?</summary>
+      <div class="a">CVE-2015-3306 — an unauthenticated file-copy bug in some ProFTPD builds.
+        Anonymous FTP access made it worth checking. <code>SITE HELP</code> only listed
+        <code>HELP</code>, <code>CHGRP</code>, <code>CHMOD</code> — no <code>CPFR</code>/<code>CPTO</code>,
+        so the module isn't present. One command, ruled out, no wasted exploitation attempt.</div>
+    </details>
+
+    <details class="qa">
+      <summary>Why a small hydra list instead of a big wordlist?</summary>
+      <div class="a">Recon had already surfaced the <code>ftp</code> service account, so the list
+        (three usernames, four passwords) was built around that lead. A small, informed list finds
+        real creds in seconds with one unambiguous result; a mass wordlist against a live service is
+        slow, noisy on the wire, and easy to misread if more than one weak password happens to
+        match.</div>
+    </details>
+
+    <details class="qa">
+      <summary>What's the difference between SUID and sudo?</summary>
+      <div class="a">SUID is older and file-based: a program with the bit set always runs as its
+        <em>owner</em> — often root — regardless of who launches it (how <code>passwd</code> lets
+        any user change their own password). <code>sudo -l</code> asks a different question:
+        "what am I explicitly allowed to run as root?" That came back empty for <code>ftp</code>,
+        so the fallback was a full SUID audit (<code>find / -perm -4000</code>), which is what
+        surfaced <code>pkexec</code>.</div>
+    </details>
+
+    <details class="qa">
+      <summary>Explain CVE-2021-4034 (PwnKit) simply.</summary>
+      <div class="a"><code>pkexec</code>, when invoked with an empty <code>argv[0]</code>, still
+        tries to resolve it as a path and falls through to formatting an error message — without
+        validating that <code>argv[0]</code> exists at all. That gap lets an unprivileged user
+        smuggle in a malicious <code>GCONV_PATH</code> environment variable, which glibc loads
+        during that same error-formatting step: arbitrary attacker code, executed by a root-owned
+        SUID process.</div>
+    </details>
+
+    <details class="qa">
+      <summary>How do you know the write-up wasn't edited after the fact?</summary>
+      <div class="a">Two independent timestamps line up: git's own commit history
+        (<code>git log --all --pretty=fuller</code>) and <code>flag.png</code>'s file metadata /
+        EXIF <code>User Comment: Screenshot</code> tag both confirm the flag was captured at
+        <strong>2026-07-23 17:37 BST</strong> — before the first write-up commit. The exploit ran
+        and the flag was captured before any of it was documented.</div>
+    </details>
+
+    <details class="qa">
+      <summary>What would you do if PwnKit had already been patched?</summary>
+      <div class="a">Honestly — this is the write-up's one undocumented gap (see below). The
+        honest answer: fall back to the rest of the SUID/enumeration checklist — cron jobs running
+        as root, Linux capabilities on binaries, writable service files or PATH hijacks, kernel
+        exploits matched to the exact kernel version. The audit found the first door that opened;
+        it wasn't the only door on the list.</div>
+    </details>
+
+    <details class="qa">
+      <summary>What are the three fixes, and why do all three matter?</summary>
+      <div class="a"><strong>1)</strong> Disable anonymous FTP unless it's meant to be a public
+        drop. <strong>2)</strong> Kill password auth for service accounts — key-only SSH and
+        <code>/usr/sbin/nologin</code> shells. <strong>3)</strong> Patch <code>polkit</code> and
+        audit the SUID set on a schedule. No single one was fatal alone — together they were a
+        straight line from an anonymous FTP login to a root shell. That's the defense-in-depth
+        point: patching, credential hygiene, and least privilege all have to hold.</div>
+    </details>
+  </section>
+
+  <section id="gaps">
+    <span class="section-num">04</span>
+    <h2 class="section-title">Gaps to own before they're asked</h2>
+    <p style="color:var(--ink-soft); font-size:0.94rem; margin-bottom:0.4rem;">Naming these first
+      reads as thoroughness, not weakness.</p>
+
+    <div class="gap">
+      <span class="line"><span class="tag">Fallback</span></span>
+      <p>No documented path if PwnKit had already been patched. Answer above — cron, capabilities,
+        writable service files, kernel exploits.</p>
+    </div>
+    <div class="gap">
+      <span class="line"><span class="tag">Timing</span></span>
+      <p>No per-phase timestamps, so it's hard to show exactly where time was spent (e.g. the
+        <code>mod_copy</code> dead end) versus where the process was efficient.</p>
+    </div>
+    <div class="gap">
+      <span class="line"><span class="tag">Wordlist</span></span>
+      <p>The <code>hydra</code> list is described as "small and targeted" but the exact reasoning
+        for each entry isn't captured in writing — good to narrate live even though it's not on the
+        page.</p>
+    </div>
+    <div class="gap">
+      <span class="line"><span class="tag">Web enum</span></span>
+      <p><code>gobuster</code> only confirmed the FTP/web overlap — no record of trying further
+        wordlists, vhosts, or param fuzzing. Didn't matter here, but wasn't consciously ruled out
+        either.</p>
+    </div>
+    <div class="gap">
+      <span class="line"><span class="tag">Reproducibility</span></span>
+      <p>Everything reflects one successful run — no re-verification from a clean snapshot.</p>
+    </div>
+  </section>
+
+  <footer class="end">local — 01Founders privilege escalation audit · prep guide, not for distribution</footer>
+</div>

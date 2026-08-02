@@ -141,6 +141,21 @@
     pointer-events: none;
   }
   .topbar span { pointer-events: auto; }
+  .topbar-right { display: flex; align-items: center; gap: 1rem; }
+  .roadmap-link {
+    pointer-events: auto;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-decoration: none;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 0.35em 0.8em;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .roadmap-link:hover { border-color: var(--accent); color: var(--accent); }
+  .roadmap-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .slides {
     display: flex;
@@ -616,7 +631,10 @@
 
 <div class="topbar">
   <span class="mono">local</span>
-  <span class="mono" id="themeReadout">privilege escalation — walkthrough for students</span>
+  <span class="topbar-right">
+    <span class="mono" id="themeReadout">privilege escalation — walkthrough for students</span>
+    <a class="roadmap-link mono" href="roadmap.html" target="_blank" rel="noopener">↺ roadmap</a>
+  </span>
 </div>
 
 <div class="deck">

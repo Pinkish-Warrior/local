@@ -1,0 +1,225 @@
+<title>local — Presentation Roadmap</title>
+<style>
+  :root {
+    --bg: #0b1512;
+    --surface: #12211c;
+    --surface-2: #17281f;
+    --ink: #eaf6f0;
+    --ink-soft: #9fc2b3;
+    --muted: #6f8c80;
+    --rule: rgba(234, 246, 240, 0.12);
+    --accent: #2fe6ac;
+    --accent-ink: #06120d;
+    --warn: #ff9a6b;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f7f5;
+    --surface: #ffffff;
+    --surface-2: #eaf1ed;
+    --ink: #0d1b16;
+    --ink-soft: #3d5a4d;
+    --muted: #6f8c80;
+    --rule: rgba(13, 27, 22, 0.12);
+    --accent: #0e8f68;
+    --accent-ink: #f3fff9;
+    --warn: #c65a2e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-2: #eaf1ed;
+      --ink: #0d1b16;
+      --ink-soft: #3d5a4d;
+      --muted: #6f8c80;
+      --rule: rgba(13, 27, 22, 0.12);
+      --accent: #0e8f68;
+      --accent-ink: #f3fff9;
+      --warn: #c65a2e;
+      color-scheme: light;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-serif);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono { font-family: var(--font-mono); }
+  a { color: var(--accent); }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+
+  .shell { max-width: 700px; margin: 0 auto; padding: 3.6rem 1.5rem 4.5rem; }
+
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.9rem;
+  }
+  h1 {
+    font-family: var(--font-mono);
+    font-size: clamp(1.7rem, 4.6vw, 2.2rem);
+    margin: 0;
+    text-wrap: balance;
+  }
+  .lede { margin-top: 0.8rem; color: var(--ink-soft); font-size: 1rem; max-width: 56ch; }
+
+  ol.route { list-style: none; margin: 2.4rem 0 0; padding: 0; counter-reset: step; }
+  .stop {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 2rem 2.6rem;
+    border-left: 1px solid var(--rule);
+    margin-left: 0.9rem;
+  }
+  .stop:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .stop::before {
+    content: counter(step);
+    position: absolute;
+    left: -0.9rem;
+    top: 0;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .stop .when {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .stop h2 {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    margin: 0.35rem 0 0.4rem;
+    font-weight: 600;
+  }
+  .stop p { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+  .stop .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    padding: 0.5em 0.9em;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--surface);
+    word-break: break-all;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .stop .link:hover { border-color: var(--accent); color: var(--accent); }
+  .stop .link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stop .link.primary { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); color: var(--accent); }
+  .stop .sub-link {
+    display: block;
+    margin-top: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .stop .sub-link:hover { color: var(--accent); }
+  .flag {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--warn);
+    border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--rule));
+    border-radius: 4px;
+    padding: 0.25em 0.6em;
+  }
+
+  footer.end {
+    margin-top: 3rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+</style>
+
+<div class="shell">
+  <span class="kicker">local — quick nav for presentation day</span>
+  <h1>Roadmap</h1>
+  <p class="lede">Everything in the order you'll actually use it — rehearse first, run
+    <code>story.html</code> as the room fills, switch to <code>local.html</code> to actually
+    present, close with the puzzle, then open the floor with the write-up on standby.</p>
+
+  <ol class="route">
+    <li class="stop">
+      <span class="when">Before — rehearse</span>
+      <h2>Presentation Prep Guide</h2>
+      <p>The story beat by beat, cold facts, and the Q&amp;A you're likely to get. Read this
+        cold before you walk in.</p>
+      <a class="link primary" href="prep-guide.html" target="_blank" rel="noopener">▸ open prep-guide.html</a>
+      <a class="sub-link" href="https://claude.ai/code/artifact/409c42a3-ea43-4cf2-8d32-e355db18ebc1" target="_blank" rel="noopener">or the hosted artifact copy ↗</a>
+    </li>
+
+    <li class="stop">
+      <span class="when">Pre-show — room is filling up</span>
+      <h2>story.html <span class="mono" style="color:var(--muted); font-weight:400;">(auto-play)</span></h2>
+      <p>Start this looping on screen before you speak — ambient, cinematic, hooks people as
+        they sit down. Click anywhere if you need to freeze it the moment you start talking.</p>
+      <a class="link primary" href="story.html" target="_blank" rel="noopener">▸ open story.html</a>
+    </li>
+
+    <li class="stop">
+      <span class="when">Live — this is the talk</span>
+      <h2>local.html <span class="mono" style="color:var(--muted); font-weight:400;">(self-paced)</span></h2>
+      <p>Switch to this once you begin. Arrow keys or nav buttons, full control — walk through
+        it slide by slide as your actual presentation.</p>
+      <a class="link primary" href="local.html" target="_blank" rel="noopener">▸ open local.html</a>
+    </li>
+
+    <li class="stop">
+      <span class="when">Close — before Q&amp;A</span>
+      <h2>Stack the Shell</h2>
+      <p>Interactive puzzle: rebuild the 7-step attack chain. Show the QR as your last slide,
+        then open the floor.</p>
+      <a class="link primary" href="stack-the-shell.html" target="_blank" rel="noopener">▸ open stack-the-shell.html</a>
+      <a class="sub-link" href="https://claude.ai/code/artifact/03dd51a6-3f78-4b9c-8fce-8cdcfbaf777d" target="_blank" rel="noopener">or the hosted artifact copy ↗</a>
+      <span class="flag">⚠ confirm hosting/QR target before the audience scans</span>
+    </li>
+
+    <li class="stop">
+      <span class="when">Q&amp;A — keep this ready</span>
+      <h2>Full write-up (README.md)</h2>
+      <p>Every command, every finding, the fix for each vulnerability. Pull this up only if
+        someone wants the receipts.</p>
+      <a class="link" href="https://learn.01founders.co/git/tmachado/local" target="_blank" rel="noopener">learn.01founders.co/git/tmachado/local</a>
+    </li>
+  </ol>
+
+  <footer class="end">local — 01Founders privilege-escalation audit · internal nav, not for distribution</footer>
+</div>
