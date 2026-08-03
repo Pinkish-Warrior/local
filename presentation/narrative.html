@@ -220,6 +220,22 @@
             color: var(--text-muted);
         }
 
+        .replay-link {
+            display: inline-block;
+            margin-top: 1.2rem;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.04em;
+            color: var(--accent);
+            text-decoration: none;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.5em 1.1em;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .replay-link:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+        .replay-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
         @media (prefers-reduced-motion: reduce) {
             .flip-card-inner { transition: none; }
         }
@@ -243,6 +259,25 @@
         }
         .mode-toggle:hover { border-color: var(--accent); color: var(--accent); }
         .mode-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .roadmap-link {
+            position: fixed;
+            top: 1.1rem;
+            left: 1.2rem;
+            z-index: 50;
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            text-decoration: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.5em 1em;
+            transition: border-color 0.15s, color 0.15s;
+        }
+        .roadmap-link:hover { border-color: var(--accent); color: var(--accent); }
+        .roadmap-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
         body.slide-mode {
             overflow: hidden;
@@ -285,6 +320,12 @@
             padding-top: clamp(2.5rem, 8vh, 5rem);
             margin-top: 0;
             border-top: none;
+        }
+
+        body.slide-mode footer.slide .replay-link {
+            width: fit-content;
+            max-width: none;
+            margin: 1.2rem auto 0;
         }
 
         /* step slides: the flip card is the hero — title and quote stack on
@@ -387,6 +428,7 @@
 </head>
 <body>
 
+<a class="roadmap-link mono" href="roadmap.html" target="_blank" rel="noopener">↺ roadmap</a>
 <button class="mode-toggle mono" id="modeToggle" type="button" aria-pressed="false">▤ slides view</button>
 
 <div class="container">
@@ -596,6 +638,7 @@
             <span>Scan for more on GitHub</span>
         </div>
         Local Privilege Escalation Audit — 01Founders Narrative Guide
+        <a class="replay-link" href="stack-the-shell.html" target="_blank" rel="noopener">↺ test yourself: stack the shell</a>
     </footer>
 </div>
 
