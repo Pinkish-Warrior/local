@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local — The Narrative Walkthrough</title>
+    <style>
+        :root {
+            --bg: #081310;
+            --surface: #0e1a16;
+            --accent: #2fe6ac;
+            --text: #d8f5e6;
+            --text-muted: #9fc2b3;
+            --code-bg: #05100b;
+            --border: rgba(216, 245, 230, 0.1);
+            --font-mono: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+            --font-serif: ui-serif, Georgia, serif;
+        }
+
+        html {
+            font-size: 220%;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-serif);
+            line-height: 1.6;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 950px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 4rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 2rem;
+        }
+
+        h1 {
+            font-family: var(--font-mono);
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin: 0;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .step {
+            margin-bottom: 5rem;
+            position: relative;
+        }
+
+        .step-header {
+            display: flex;
+            align-items: baseline;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .step-num {
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            color: var(--accent);
+            opacity: 0.6;
+        }
+
+        .step-title {
+            font-family: var(--font-mono);
+            font-size: 1.8rem;
+            margin: 0;
+        }
+
+        .narrative {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-left: 3px solid var(--accent);
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1.5rem;
+            font-style: italic;
+            font-size: 1.1rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            color: var(--accent);
+            font-size: 1rem;
+        }
+
+        .explanation strong {
+            color: var(--text);
+        }
+
+        .explanation strong.kw {
+            color: var(--accent);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 5rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+        }
+
+        .comment {
+            color: #6ea8ff;
+            font-style: normal;
+            font-family: var(--font-mono);
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        /* ---------- flip card ---------- */
+        .flip-card {
+            perspective: 1400px;
+            margin-bottom: 1rem;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            min-height: 12rem;
+            cursor: pointer;
+            transition: transform 0.6s cubic-bezier(.4, .2, .2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+
+        .flip-card-inner:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
+        }
+
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            overflow-y: auto;
+            transition: border-color 0.2s;
+        }
+
+        .flip-card-inner:hover .flip-card-front,
+        .flip-card-inner:hover .flip-card-back { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+
+        .flip-card-front { display: flex; flex-direction: column; }
+
+        .flip-card-back {
+            transform: rotateY(180deg);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .flip-hint {
+            margin-top: auto;
+            padding-top: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            letter-spacing: 0.03em;
+            color: var(--text-muted);
+            opacity: 0.75;
+        }
+
+        .flip-hint::before { content: "↻ "; }
+
+        .flip-card-back .flip-hint::before { content: "← "; }
+
+        .flip-card-back .flip-hint { margin-top: 1rem; padding-top: 0; }
+
+        .explanation {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .qr-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0.3rem;
+            width: fit-content;
+            margin: 0 auto 1.2rem;
+        }
+
+        .qr-block img {
+            display: block;
+            width: 13rem;
+            height: 13rem;
+            margin: 0 auto;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .qr-block span {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .flip-card-inner { transition: none; }
+        }
+
+        /* ---------- slide mode ---------- */
+        .mode-toggle {
+            position: fixed;
+            top: 1.1rem;
+            right: 1.2rem;
+            z-index: 50;
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.5em 1em;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s;
+        }
+        .mode-toggle:hover { border-color: var(--accent); color: var(--accent); }
+        .mode-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        body.slide-mode {
+            overflow: hidden;
+            height: 100vh;
+            padding: 0;
+        }
+
+        body.slide-mode .container {
+            display: flex;
+            max-width: none;
+            width: 100%;
+            height: 100vh;
+            transition: transform 0.55s cubic-bezier(.65, 0, .35, 1);
+            will-change: transform;
+        }
+
+        body.slide-mode .slide {
+            flex: 0 0 100%;
+            width: 100%;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: clamp(2rem, 6vh, 4rem) clamp(1.2rem, 6vw, 4rem);
+        }
+
+        body.slide-mode .slide > * { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; flex: 0 0 auto; }
+
+        body.slide-mode header {
+            margin-bottom: 0;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        body.slide-mode footer.slide {
+            justify-content: flex-start;
+            padding-top: clamp(2.5rem, 8vh, 5rem);
+            margin-top: 0;
+            border-top: none;
+        }
+
+        /* step slides: the flip card is the hero — title and quote stack on
+           the left, the card fills the full-height right column */
+        body.slide-mode .step.slide {
+            display: grid;
+            grid-template-columns: minmax(260px, 40%) 1fr;
+            grid-template-rows: auto 1fr;
+            grid-template-areas:
+                "title card"
+                "quote card";
+            column-gap: clamp(1.5rem, 3vw, 3rem);
+            row-gap: clamp(1rem, 2.5vh, 2rem);
+            justify-content: stretch;
+            align-items: stretch;
+            margin-bottom: 0;
+        }
+
+        body.slide-mode .step.slide > * { max-width: none; margin: 0; }
+
+        body.slide-mode .step-header {
+            grid-area: title;
+            align-items: center;
+        }
+
+        body.slide-mode .narrative {
+            grid-area: quote;
+            display: flex;
+            align-items: center;
+        }
+
+        body.slide-mode .flip-card {
+            grid-area: card;
+            width: 100%;
+            height: 100%;
+            display: flex;
+        }
+
+        body.slide-mode .flip-card-inner {
+            min-height: 0;
+            height: 100%;
+            width: 100%;
+        }
+
+        @media (max-width: 760px) {
+            body.slide-mode .step.slide {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto 1fr;
+                grid-template-areas:
+                    "title"
+                    "quote"
+                    "card";
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            body.slide-mode .container { transition: none; }
+        }
+
+        .deck-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem clamp(1.2rem, 4vw, 3rem);
+            z-index: 50;
+            font-family: var(--font-mono);
+        }
+        .deck-nav[hidden] { display: none; }
+
+        .navbtn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            padding: 0.5em 0.85em;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s;
+        }
+        .navbtn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+        .navbtn:disabled { opacity: 0.28; cursor: default; }
+        .navbtn:focus-visible, .dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .navcenter { display: flex; align-items: center; gap: 1rem; }
+        .slidecount { font-size: 0.55rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+        .dots { display: flex; gap: 0.5rem; }
+        .dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--border);
+            border: none;
+            cursor: pointer;
+            padding: 0;
+        }
+        .dot.active { background: var(--accent); width: 20px; border-radius: 4px; transition: width 0.2s; }
+    </style>
+</head>
+<body>
+
+<button class="mode-toggle mono" id="modeToggle" type="button" aria-pressed="false">▤ slides view</button>
+
+<div class="container">
+    <header class="slide">
+        <h1>Recon to Root</h1>
+        <p class="subtitle">A Chronological Narrative of the <code>local</code> Audit</p>
+        <p class="subtitle" style="font-size: 0.85rem; margin-top: 1rem;">tap a command card for the detailed explanation</p>
+    </header>
+
+    <!-- STEP 1 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">01</span>
+            <h2 class="step-title">Trust, but Verify</h2>
+        </div>
+        <div class="narrative">
+            "Before we even touch the network, we have to make sure our tools and targets are exactly what they say they are. Integrity is the foundation of a professional audit."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <span class="comment"># Checking the digital fingerprint (SHA1) of the VM image</span>
+                    <code>sha1sum ~/Downloads/01-Local1.utm.zip</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> We download the official VM image, which is published alongside a unique <strong class="kw">SHA1 fingerprint</strong>. Running <code>sha1sum</code> locally recomputes that same fingerprint from our copy of the file. If our hash <strong class="kw">matches</strong> the published one character-for-character, we've proven the file is <strong class="kw">authentic and untampered</strong> — not corrupted in transit, not swapped for a malicious lookalike. Any <strong class="kw">mismatch</strong> means the file can't be trusted, before a single test is run against it.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">02</span>
+            <h2 class="step-title">Finding the Target</h2>
+        </div>
+        <div class="narrative">
+            "The VM is running on our network, but it's silent—no visible IP. We have to scan the entire room and find the one machine that matches our target's identity."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front"so >
+                    <span class="comment"># Scanning the local network for all active devices</span>
+                    <code>nmap -sn 10.106.3.0/24</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> This is one sweep, run once the VM is already booted — not a "scan before / scan after and diff" trick. A before-boot scan wouldn't help anyway: the VM isn't on the network yet, so it can't show up in it. On a real shared network with 40+ other live devices constantly sleeping, waking, joining and leaving, a before/after diff gets fooled — someone else's laptop reconnecting looks identical to "a new host appeared."</p>
+                    <p class="explanation" style="margin-top: 1rem;">So instead: <code>nmap -sn</code> probes every address in the /24 and lists whoever answers, MAC address included — no port scan yet, just "who's home." We already know the VM's <strong>MAC address</strong> (B2:30:ED...) ahead of time, fixed in its network adapter config, and it never changes across reboots or DHCP leases — unlike its IP. We filter that one list for the host whose MAC matches, which tells us <em>only</em> its current IP (<code>10.106.3.28</code>) — nothing about ports. Finding out what's actually open on that IP is a separate job, done next.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">03</span>
+            <h2 class="step-title">Mapping the Surface</h2>
+        </div>
+        <div class="narrative">
+            "Now that we have the address, we need to see which doors are open. We're looking for services like web servers or file transfers that might have a weakness."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <span class="comment"># Identifying all open ports and the software versions running on them</span>
+                    <code>nmap -sV -p- 10.106.3.28</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> <code>-sV</code> fingerprints the service and version banner behind each open port, and <code>-p-</code> scans the full 65535-port range instead of just the common 1000, so nothing hides on a non-standard port. Three doors open: <strong>FTP</strong> (21), <strong>SSH</strong> (22), and <strong>Web</strong> (80). Each is a distinct attack surface, so each gets investigated on its own merits before we commit time to any one of them.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">04</span>
+            <h2 class="step-title">The First Lead (and a Dead End)</h2>
+        </div>
+        <div class="narrative">
+            "The FTP server allows anyone to log in without a password. It looks like a huge hole, but as auditors, we don't assume—we verify."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <span class="comment"># Checking if the server supports a specific file-copy exploit (mod_copy)</span>
+                    <code>curl -v -Q "SITE HELP" ftp://10.106.3.28/</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> Anonymous FTP looks like a gift, but a professional audit verifies rather than assumes. <code>SITE HELP</code> asks the server to list its custom SITE subcommands. Since <code>CPFR</code>/<code>CPTO</code> (the ProFTPD mod_copy commands behind CVE-2015-3306) aren't in that list, the unauthenticated file-copy exploit isn't available here — ruled out in one request instead of burning time on a path that was never open.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">05</span>
+            <h2 class="step-title">Gaining a Foothold</h2>
+        </div>
+        <div class="narrative">
+            "Since the easy exploit is gone, we try the front door: SSH. We use the information we found in the FTP server to build a very small, smart list of possible passwords."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <span class="comment"># Trying a targeted list of usernames and passwords against SSH</span>
+                    <code>hydra -L users.txt -P passwords.txt ssh://10.106.3.28</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> With mod_copy ruled out, SSH becomes the next lead. Rather than a mass wordlist, the username and password lists are small and built from what recon already surfaced — so the brute force finishes in seconds, not hours. It lands on <code>ftp:ftp</code>, a weak credential that gets us a standard, unprivileged shell on the target.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">06</span>
+            <h2 class="step-title">The Pivot: SUID Audit</h2>
+        </div>
+        <div class="narrative">
+            "We're inside, but we're restricted. We check for 'Sudo' permissions and find nothing. So, we search for any program that has the special power to run as the administrator (Root)."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <span class="comment"># Searching the entire system for "SUID" binaries (programs that run as root)</span>
+                    <code>find / -perm -4000 -type f 2>/dev/null</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> <code>sudo -l</code> comes back empty — no easy privilege path. So instead we search the whole filesystem for SUID binaries: programs that run with the file owner's privileges (root, from permission bit 4000) regardless of who executes them. <code>2>/dev/null</code> hides the inevitable "permission denied" noise. One binary stands out, <code>/usr/bin/pkexec</code> — its version predates the fix for CVE-2021-4034, better known as <strong>PwnKit</strong>.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">07</span>
+            <h2 class="step-title">Escalating to Root</h2>
+        </div>
+        <div class="narrative">
+            "This is the moment of compromise. We use a small piece of code to trick the vulnerable 'pkexec' program into giving us its administrator powers."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <span class="comment"># Compiling and running the exploit (PoC) for CVE-2021-4034</span>
+                    <code>gcc poc.c -o poc && ./poc</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> PwnKit abuses how pkexec handles a missing <code>argv[0]</code>: it falls through to reading environment variables it should have sanitized, letting an attacker inject a malicious shared library path that gets loaded with root privileges. The PoC crafts exactly that condition, compiles, and runs — the prompt flips from <code>$</code> to <code>#</code>, and <code>whoami</code> answers <strong>root</strong>. Full compromise, from an anonymous FTP login to root, in seven verified steps.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 8 -->
+    <div class="step slide">
+        <div class="step-header">
+            <span class="step-num">08</span>
+            <h2 class="step-title">Capturing the Flag</h2>
+        </div>
+        <div class="narrative">
+            "The final proof. We access the one file that only the administrator can see."
+        </div>
+        <div class="flip-card" tabindex="0" role="button" aria-pressed="false">
+            <div class="flip-card-inner">
+                <div class="flip-card-front">
+                    <span class="comment"># Reading the secret flag file</span>
+                    <code>cat /root/root.txt</code>
+                    <span class="flip-hint">tap for details</span>
+                </div>
+                <div class="flip-card-back">
+                    <p class="explanation"><strong>What's happening?</strong> <code>/root/root.txt</code> is readable only by root, so there's no ambiguity about whether the escalation actually worked. Being able to <code>cat</code> it is the audit's proof-of-impact: not "we believe this is exploitable" but "here is the file only root can read, and we read it." That's the artifact you hand back to whoever owns the box, alongside the fix: patch pkexec, and don't rely on weak credentials as a safety net.</p>
+                    <span class="flip-hint">back to command</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="slide">
+
+        <div class="qr-block">
+            <img src="qr_artistic.png" alt="QR code linking to the author's GitHub page" />
+            <span>Scan for more on GitHub</span>
+        </div>
+        Local Privilege Escalation Audit — 01Founders Narrative Guide
+    </footer>
+</div>
+
+<nav class="deck-nav" id="deckNav" hidden>
+    <button class="navbtn" id="prevBtn">[ ← ]</button>
+    <div class="navcenter">
+        <div class="dots" id="dots"></div>
+        <span class="slidecount mono" id="slideCount">01 / 10</span>
+    </div>
+    <button class="navbtn" id="nextBtn">[ → ]</button>
+</nav>
+
+<script>
+    document.querySelectorAll('.flip-card').forEach((card) => {
+        function toggle() {
+            const flipped = card.classList.toggle('flipped');
+            card.setAttribute('aria-pressed', String(flipped));
+        }
+        card.addEventListener('click', toggle);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggle();
+            }
+        });
+    });
+
+    (() => {
+        const body = document.body;
+        const container = document.querySelector('.container');
+        const slides = Array.from(container.children);
+        const total = slides.length;
+        const modeToggle = document.getElementById('modeToggle');
+        const deckNav = document.getElementById('deckNav');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const dotsEl = document.getElementById('dots');
+        const slideCountEl = document.getElementById('slideCount');
+
+        let index = 0;
+        let slideModeOn = false;
+
+        for (let i = 0; i < total; i++) {
+            const dot = document.createElement('button');
+            dot.className = 'dot' + (i === 0 ? ' active' : '');
+            dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+            dot.addEventListener('click', () => goTo(i));
+            dotsEl.appendChild(dot);
+        }
+        const dots = Array.from(dotsEl.children);
+
+        function pad(n) { return String(n).padStart(2, '0'); }
+
+        function render() {
+            container.style.transform = `translateX(-${index * 100}%)`;
+            dots.forEach((d, i) => d.classList.toggle('active', i === index));
+            slideCountEl.textContent = `${pad(index + 1)} / ${pad(total)}`;
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === total - 1;
+        }
+
+        function goTo(i) {
+            index = Math.max(0, Math.min(total - 1, i));
+            render();
+        }
+
+        prevBtn.addEventListener('click', () => goTo(index - 1));
+        nextBtn.addEventListener('click', () => goTo(index + 1));
+
+        function enterSlideMode() {
+            slideModeOn = true;
+            body.classList.add('slide-mode');
+            deckNav.hidden = false;
+            modeToggle.textContent = '☰ document view';
+            modeToggle.setAttribute('aria-pressed', 'true');
+            index = 0;
+            render();
+        }
+
+        function exitSlideMode() {
+            slideModeOn = false;
+            body.classList.remove('slide-mode');
+            deckNav.hidden = true;
+            modeToggle.textContent = '▤ slides view';
+            modeToggle.setAttribute('aria-pressed', 'false');
+            container.style.transform = '';
+        }
+
+        modeToggle.addEventListener('click', () => {
+            if (slideModeOn) exitSlideMode(); else enterSlideMode();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (!slideModeOn) return;
+            if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(index + 1); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(index - 1); }
+            if (e.key === 'Escape') { exitSlideMode(); }
+        });
+    })();
+</script>
+
+</body>
+</html>
