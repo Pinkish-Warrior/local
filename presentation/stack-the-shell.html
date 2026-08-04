@@ -7,7 +7,7 @@
     guidance on single visual worlds).
   */
   :root {
-    --void: #050f0b;
+    --void: #000000;
     --panel: #0c1e17;
     --panel-2: #112a20;
     --ink: #eafff4;
@@ -23,6 +23,7 @@
   }
 
   * { box-sizing: border-box; }
+  html { font-size: 170%; }
   html, body { height: 100%; }
   body {
     margin: 0;
@@ -89,46 +90,59 @@
   /* ---------- game layout ---------- */
   .game {
     display: grid;
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 420px 1fr;
     gap: 2.2rem;
     align-items: start;
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    margin-left: -50vw;
+    padding: 0 clamp(1.4rem, 5vw, 4rem);
+    box-sizing: border-box;
   }
   @media (max-width: 720px) {
-    .game { grid-template-columns: 1fr; }
+    .game {
+      grid-template-columns: 1fr;
+      width: auto;
+      position: static;
+      left: auto;
+      margin-left: 0;
+      padding: 0;
+    }
   }
 
   /* ---------- shaft ---------- */
   .shaft-wrap { display: flex; flex-direction: column; align-items: center; }
   .shaft-cap {
-    width: 160px;
-    height: 14px;
+    width: 360px;
+    height: 22px;
     background: var(--panel-2);
     border: 1px solid var(--rule);
     border-bottom: none;
-    border-radius: 10px 10px 0 0;
+    border-radius: 12px 12px 0 0;
   }
   .shaft {
-    width: 180px;
+    width: 400px;
     display: flex;
     flex-direction: column-reverse;
-    gap: 6px;
-    padding: 8px;
+    gap: 10px;
+    padding: 14px;
     background: var(--panel);
     border: 1px solid var(--rule);
   }
   .slot {
-    height: 46px;
-    border-radius: 5px;
+    height: 84px;
+    border-radius: 7px;
     border: 1px dashed var(--rule);
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: var(--font-mono);
-    font-size: 0.68rem;
+    font-size: 1.05rem;
     letter-spacing: 0.06em;
     color: var(--ink-dim);
     text-align: center;
-    padding: 0 0.5rem;
+    padding: 0 0.7rem;
     transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
   }
   .slot.filled {
@@ -154,17 +168,17 @@
     50% { box-shadow: 0 0 16px 0 color-mix(in srgb, var(--amber) 75%, transparent); }
   }
   .shaft-base {
-    width: 196px;
-    height: 10px;
+    width: 416px;
+    height: 14px;
     background: var(--panel-2);
     border: 1px solid var(--rule);
     border-top: none;
-    border-radius: 0 0 8px 8px;
+    border-radius: 0 0 9px 9px;
   }
   .shaft-label {
     margin-top: 1rem;
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 1rem;
     color: var(--ink-dim);
     font-variant-numeric: tabular-nums;
   }
@@ -173,11 +187,14 @@
   /* ---------- pool + log ---------- */
   .board { display: flex; flex-direction: column; gap: 1.6rem; }
   .pool {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 0.7rem;
     align-content: flex-start;
     min-height: 3rem;
+  }
+  @media (max-width: 520px) {
+    .pool { grid-template-columns: 1fr; }
   }
   .card {
     font-family: var(--font-mono);
@@ -190,7 +207,7 @@
     cursor: pointer;
     text-align: left;
     transition: border-color 0.15s, transform 0.15s, background 0.15s;
-    max-width: 240px;
+    width: 100%;
   }
   .card:hover { border-color: var(--phosphor); }
   .card:focus-visible { outline: 2px solid var(--phosphor); outline-offset: 2px; }
@@ -302,15 +319,48 @@
   .flash.go { animation: flash-pulse 0.5s ease; }
   @keyframes flash-pulse { 0% { opacity: 0; } 12% { opacity: 0.18; } 100% { opacity: 0; } }
 
+  .mask-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .mask-flash .mask-face {
+    width: min(60vw, 420px);
+    max-height: 70vh;
+    object-fit: contain;
+    mix-blend-mode: screen;
+  }
+  .mask-flash.show { animation: mask-in-out 3.6s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes mask-in-out {
+    0% { opacity: 0; transform: scale(0.85); }
+    7% { opacity: 1; transform: scale(1.03); }
+    12% { opacity: 1; transform: scale(1); }
+    89% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.05); }
+  }
+  @keyframes mask-fade {
+    0% { opacity: 0; }
+    7% { opacity: 1; }
+    91% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .slot.filled, .card.reject, .finale .banner { animation: none; }
     .flash.go { animation: none; }
+    .mask-flash.show { animation: mask-fade 1.6s ease forwards; }
   }
 </style>
 
 <canvas id="crt"></canvas>
 <canvas id="confetti"></canvas>
 <div class="flash" id="flash"></div>
+<div class="mask-flash" id="maskFlash" aria-hidden="true"><img class="mask-face" src="anonymous.jpeg" alt="" /></div>
 <a class="roadmap-link mono" href="roadmap.html" target="_blank" rel="noopener">↺ roadmap</a>
 
 <div class="wrap">
@@ -350,7 +400,7 @@
 (() => {
   const STEPS = [
     { id: 'recon', tag: 'RECON', label: 'Sweep the LAN, match the MAC', why: 'No visible IP — the target was found by matching a ping-sweep response to the VM\'s fixed MAC address, the one identifier immune to other devices joining and leaving the network.' },
-    { id: 'surface', tag: 'SURFACE', label: 'Full port scan: 3 doors open', why: 'FTP, SSH, and HTTP were open — each a possible way in, so each got checked before committing to a path.' },
+    { id: 'surface', tag: 'SURFACE', label: 'Full port scan: 2 doors open', why: 'FTP and SSH were open, and no others across all 65535 ports — each a possible way in, so each got checked before committing to a path.' },
     { id: 'ruleout', tag: 'RULE-OUT', label: 'Check mod_copy, don\'t assume it', why: 'Anonymous FTP looked promising. One SITE HELP command ruled out an unauthenticated file-copy bug instead of guessing — dead end, confirmed.' },
     { id: 'foothold', tag: 'FOOTHOLD', label: 'Small, targeted brute force wins', why: 'Three usernames, four passwords — built from a lead recon had already surfaced — found valid SSH creds in seconds. No mass wordlist needed.' },
     { id: 'enumerate', tag: 'ENUMERATE', label: 'sudo -l empty → audit every SUID', why: 'With the easy privilege path closed, every program that can act as root got listed and checked, one by one.' },
@@ -364,6 +414,7 @@
   const finaleEl = document.getElementById('finale');
   const filledCountEl = document.getElementById('filledCount');
   const flashEl = document.getElementById('flash');
+  const maskFlashEl = document.getElementById('maskFlash');
   const replayBtn = document.getElementById('replay');
 
   let nextSlot = 0;
@@ -422,7 +473,7 @@
     if (step.id === expected.id) {
       slotEl.classList.remove('hint');
       slotEl.classList.add('filled');
-      slotEl.innerHTML = `<span class="tag" style="display:block;font-size:0.6rem;">${step.tag}</span>`;
+      slotEl.innerHTML = `<span class="tag" style="display:block;font-size:0.95rem;">${step.tag}</span>`;
       cardEl.remove();
       log(`<span class="ok">$ slot ${nextSlot + 1} ✓ ${step.tag}</span><span class="why">${step.why}</span>`);
       nextSlot += 1;
@@ -449,6 +500,11 @@
     void flashEl.offsetWidth;
     flashEl.classList.add('go');
     burstConfetti();
+    setTimeout(() => {
+      maskFlashEl.classList.remove('show');
+      void maskFlashEl.offsetWidth;
+      maskFlashEl.classList.add('show');
+    }, 1600);
   }
 
   function reset() {
@@ -456,6 +512,7 @@
     missesAtSlot = 0;
     filledCountEl.textContent = '0';
     finaleEl.classList.remove('show');
+    maskFlashEl.classList.remove('show');
     buildShaft();
     buildPool();
     logEl.innerHTML = '<span class="ok">$</span> awaiting first move<span class="cursor">▌</span>';

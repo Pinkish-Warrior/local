@@ -33,12 +33,15 @@ section() { printf '\n\n########## %s ##########\n' "$1" | tee -a "$REPORT"; }
 note()    { printf '\n%s\n' "$1" | tee -a "$REPORT"; }
 require() { command -v "$1" >/dev/null 2>&1; }
 
-# Executes argv (never a shell string) and appends "$ desc" + output to the report.
+# Executes argv (never a shell string), streaming "$ desc" + output live to the
+# terminal as well as the report - so the audience watching the terminal sees
+# every command run in real time, not just section headers.
 run() {
   local desc="$1"; shift
-  printf '\n$ %s\n' "$desc" >> "$REPORT"
-  "$@" >> "$REPORT" 2>&1
-  printf '[exit: %d]\n' "$?" >> "$REPORT"
+  printf '\n$ %s\n' "$desc" | tee -a "$REPORT"
+  "$@" 2>&1 | tee -a "$REPORT"
+  local status="${PIPESTATUS[0]}"
+  printf '[exit: %d]\n' "$status" | tee -a "$REPORT"
   return 0
 }
 
@@ -118,9 +121,8 @@ VM_MAC_LOWER=$(echo "$VM_MAC" | tr '[:upper:]' '[:lower:]')
 for attempt in $(seq 1 "$RETRY_MAX"); do
   note "Scanning for the VM's MAC address (attempt $attempt/$RETRY_MAX)..."
   SCAN_DESC="sudo nmap -sn -e $IFACE $SUBNET (attempt $attempt)"
-  printf '\n$ %s\n' "$SCAN_DESC" >> "$REPORT"
-  SCAN_OUTPUT=$(sudo nmap -sn -e "$IFACE" "$SUBNET" 2>&1)
-  printf '%s\n' "$SCAN_OUTPUT" >> "$REPORT"
+  printf '\n$ %s\n' "$SCAN_DESC" | tee -a "$REPORT"
+  SCAN_OUTPUT=$(sudo nmap -sn -e "$IFACE" "$SUBNET" 2>&1 | tee -a "$REPORT")
 
   CANDIDATE=$(awk -v mac="$VM_MAC_LOWER" '
     /^Nmap scan report for/ {
@@ -157,7 +159,11 @@ note "TARGET_IP = $TARGET_IP"
 
 ### 5. Become root
 section "5a. Port scan"
-run "sudo nmap -sV -p- -e $IFACE $TARGET_IP" sudo nmap -sV -p- -e "$IFACE" "$TARGET_IP"
+note "Refreshing sudo credentials before the full port scan (may prompt for your password)..."
+sudo -v
+note "Scanning all 65535 ports (not just the common 1000) so nothing is hiding on a non-standard port - this takes a few minutes; progress prints every 15s."
+run "sudo nmap -sV -p- -v --stats-every 15s -e $IFACE $TARGET_IP" \
+  sudo nmap -sV -p- -v --stats-every 15s -e "$IFACE" "$TARGET_IP"
 
 section "5b. FTP enumeration"
 run "nmap --script ftp-anon -p 21 $TARGET_IP" nmap -Pn --script ftp-anon -p 21 "$TARGET_IP"
