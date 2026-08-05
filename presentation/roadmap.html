@@ -1,3 +1,4 @@
+<meta charset="UTF-8">
 <title>local — Presentation Roadmap</title>
 <style>
   :root {
@@ -11,6 +12,14 @@
     --accent: #2fe6ac;
     --accent-ink: #06120d;
     --warn: #ff9a6b;
+    --road: #223229;
+    --road-edge: rgba(234, 246, 240, 0.08);
+    --dash: rgba(234, 246, 240, 0.55);
+    --pin-1: #7ee787;
+    --pin-2: #38bdf8;
+    --pin-3: #f5b942;
+    --pin-4: #c084fc;
+    --pin-5: #60a5fa;
     --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
     --font-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
     color-scheme: dark;
@@ -26,6 +35,9 @@
     --accent: #0e8f68;
     --accent-ink: #f3fff9;
     --warn: #c65a2e;
+    --road: #223229;
+    --road-edge: rgba(13, 27, 22, 0.1);
+    --dash: rgba(255, 255, 255, 0.75);
     color-scheme: light;
   }
   @media (prefers-color-scheme: light) {
@@ -40,6 +52,9 @@
       --accent: #0e8f68;
       --accent-ink: #f3fff9;
       --warn: #c65a2e;
+      --road: #223229;
+      --road-edge: rgba(13, 27, 22, 0.1);
+      --dash: rgba(255, 255, 255, 0.75);
       color-scheme: light;
     }
   }
@@ -77,32 +92,68 @@
   }
   .lede { margin-top: 0.8rem; color: var(--ink-soft); font-size: 1rem; max-width: 56ch; }
 
-  ol.route { list-style: none; margin: 2.4rem 0 0; padding: 0; counter-reset: step; }
-  .stop {
-    counter-increment: step;
-    position: relative;
-    padding: 0 0 2rem 2.6rem;
-    border-left: 1px solid var(--rule);
-    margin-left: 0.9rem;
+  /* ---------- winding road ---------- */
+  .route { margin: 2.6rem 0 0; }
+  .lead-in { height: 2.2rem; }
+  .stop-row {
+    display: grid;
+    grid-template-columns: 4.2rem 1fr;
+    column-gap: 0.6rem;
+    align-items: start;
   }
-  .stop:last-child { border-left-color: transparent; padding-bottom: 0; }
-  .stop::before {
-    content: counter(step);
-    position: absolute;
-    left: -0.9rem;
-    top: 0;
-    width: 1.8rem;
-    height: 1.8rem;
-    border-radius: 50%;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
+  .pin-col { position: relative; height: 100%; display: flex; justify-content: center; }
+  .pin {
+    --pin-color: var(--accent);
+    position: relative;
+    z-index: 2;
+    margin-top: 0.1rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50% 50% 50% 4px;
+    background: var(--pin-color);
+    transform: rotate(-45deg);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), 0 0 0 3px var(--bg);
+  }
+  .pin span {
+    transform: rotate(45deg);
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--accent-ink);
+  }
+  .stop-row[data-n="1"] .pin { --pin-color: var(--pin-1); }
+  .stop-row[data-n="2"] .pin { --pin-color: var(--pin-2); }
+  .stop-row[data-n="3"] .pin { --pin-color: var(--pin-3); }
+  .stop-row[data-n="4"] .pin { --pin-color: var(--pin-4); }
+  .stop-row[data-n="5"] .pin { --pin-color: var(--pin-5); }
+
+  .connector { height: 2.6rem; display: block; }
+  .connector svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .connector .asphalt {
+    fill: none;
+    stroke: var(--road);
+    stroke-width: 15;
+    stroke-linecap: round;
+  }
+  .connector .edge {
+    fill: none;
+    stroke: var(--road-edge);
+    stroke-width: 17;
+    stroke-linecap: round;
+  }
+  .connector .dash {
+    fill: none;
+    stroke: var(--dash);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 6 6;
+  }
+
+  .stop {
+    padding-bottom: 0.3rem;
   }
   .stop .when {
     font-family: var(--font-mono);
@@ -176,51 +227,106 @@
     <code>story.html</code> as the room fills, switch to <code>narrative.html</code> to actually
     present, close with the puzzle, then open the floor with the write-up on standby.</p>
 
-  <ol class="route">
-    <li class="stop">
-      <span class="when">Before — rehearse</span>
-      <h2>Presentation Prep Guide</h2>
-      <p>The story beat by beat, cold facts, and the Q&amp;A you're likely to get. Read this
-        cold before you walk in.</p>
-      <a class="link primary" href="prep-guide.html" target="_blank" rel="noopener">▸ open prep-guide.html</a>
-      <a class="sub-link" href="https://claude.ai/code/artifact/409c42a3-ea43-4cf2-8d32-e355db18ebc1" target="_blank" rel="noopener">or the hosted artifact copy ↗</a>
-    </li>
+  <div class="route">
+    <div class="lead-in connector">
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+        <path class="edge" d="M50,0 C50,20 30,20 30,40" />
+        <path class="asphalt" d="M50,0 C50,20 30,20 30,40" />
+        <path class="dash" d="M50,0 C50,20 30,20 30,40" />
+      </svg>
+    </div>
 
-    <li class="stop">
-      <span class="when">Pre-show — room is filling up</span>
-      <h2>story.html <span class="mono" style="color:var(--muted); font-weight:400;">(auto-play)</span></h2>
-      <p>Start this looping on screen before you speak — ambient, cinematic, hooks people as
-        they sit down. Click anywhere if you need to freeze it the moment you start talking.</p>
-      <a class="link primary" href="story.html" target="_blank" rel="noopener">▸ open story.html</a>
-    </li>
+    <div class="stop-row" data-n="1">
+      <div class="pin-col"><div class="pin"><span>1</span></div></div>
+      <div class="stop">
+        <span class="when">Before — rehearse</span>
+        <h2>Presentation Prep Guide</h2>
+        <p>The story beat by beat, cold facts, and the Q&amp;A you're likely to get. Read this
+          cold before you walk in.</p>
+        <a class="link primary" href="prep-guide.html" target="_blank" rel="noopener">▸ open prep-guide.html</a>
+        <a class="sub-link" href="https://claude.ai/code/artifact/409c42a3-ea43-4cf2-8d32-e355db18ebc1" target="_blank" rel="noopener">or the hosted artifact copy ↗</a>
+      </div>
+    </div>
 
-    <li class="stop">
-      <span class="when">Live — this is the talk</span>
-      <h2>narrative.html <span class="mono" style="color:var(--muted); font-weight:400;">(self-paced)</span></h2>
-      <p>Switch to this once you begin. Toggle into slides view, arrow keys or nav buttons — walk
-        through it slide by slide, flipping each card for the detailed explanation, as your
-        actual presentation.</p>
-      <a class="link primary" href="narrative.html" target="_blank" rel="noopener">▸ open narrative.html</a>
-    </li>
+    <div class="connector">
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+        <path class="edge" d="M30,0 C30,20 70,20 70,40" />
+        <path class="asphalt" d="M30,0 C30,20 70,20 70,40" />
+        <path class="dash" d="M30,0 C30,20 70,20 70,40" />
+      </svg>
+    </div>
 
-    <li class="stop">
-      <span class="when">Close — before Q&amp;A</span>
-      <h2>Stack the Shell</h2>
-      <p>Interactive puzzle: rebuild the 7-step attack chain. Show the QR as your last slide,
-        then open the floor.</p>
-      <a class="link primary" href="stack-the-shell.html" target="_blank" rel="noopener">▸ open stack-the-shell.html</a>
-      <a class="sub-link" href="https://claude.ai/code/artifact/03dd51a6-3f78-4b9c-8fce-8cdcfbaf777d" target="_blank" rel="noopener">or the hosted artifact copy ↗</a>
-      <span class="flag">⚠ confirm hosting/QR target before the audience scans</span>
-    </li>
+    <div class="stop-row" data-n="2">
+      <div class="pin-col"><div class="pin"><span>2</span></div></div>
+      <div class="stop">
+        <span class="when">Pre-show — room is filling up</span>
+        <h2>story.html <span class="mono" style="color:var(--muted); font-weight:400;">(auto-play)</span></h2>
+        <p>Start this looping on screen before you speak — ambient, cinematic, hooks people as
+          they sit down. Click anywhere if you need to freeze it the moment you start talking.</p>
+        <a class="link primary" href="story.html" target="_blank" rel="noopener">▸ open story.html</a>
+      </div>
+    </div>
 
-    <li class="stop">
-      <span class="when">Q&amp;A — keep this ready</span>
-      <h2>Full write-up (README.md)</h2>
-      <p>Every command, every finding, the fix for each vulnerability. Pull this up only if
-        someone wants the receipts.</p>
-      <a class="link" href="https://learn.01founders.co/git/tmachado/local" target="_blank" rel="noopener">learn.01founders.co/git/tmachado/local</a>
-    </li>
-  </ol>
+    <div class="connector">
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+        <path class="edge" d="M70,0 C70,20 30,20 30,40" />
+        <path class="asphalt" d="M70,0 C70,20 30,20 30,40" />
+        <path class="dash" d="M70,0 C70,20 30,20 30,40" />
+      </svg>
+    </div>
+
+    <div class="stop-row" data-n="3">
+      <div class="pin-col"><div class="pin"><span>3</span></div></div>
+      <div class="stop">
+        <span class="when">Live — this is the talk</span>
+        <h2>narrative.html <span class="mono" style="color:var(--muted); font-weight:400;">(self-paced)</span></h2>
+        <p>Switch to this once you begin. Toggle into slides view, arrow keys or nav buttons — walk
+          through it slide by slide, flipping each card for the detailed explanation, as your
+          actual presentation.</p>
+        <a class="link primary" href="narrative.html" target="_blank" rel="noopener">▸ open narrative.html</a>
+      </div>
+    </div>
+
+    <div class="connector">
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+        <path class="edge" d="M30,0 C30,20 70,20 70,40" />
+        <path class="asphalt" d="M30,0 C30,20 70,20 70,40" />
+        <path class="dash" d="M30,0 C30,20 70,20 70,40" />
+      </svg>
+    </div>
+
+    <div class="stop-row" data-n="4">
+      <div class="pin-col"><div class="pin"><span>4</span></div></div>
+      <div class="stop">
+        <span class="when">Close — before Q&amp;A</span>
+        <h2>Stack the Shell</h2>
+        <p>Interactive puzzle: rebuild the 7-step attack chain. Show the QR as your last slide,
+          then open the floor.</p>
+        <a class="link primary" href="stack-the-shell.html" target="_blank" rel="noopener">▸ open stack-the-shell.html</a>
+        <a class="sub-link" href="https://claude.ai/code/artifact/03dd51a6-3f78-4b9c-8fce-8cdcfbaf777d" target="_blank" rel="noopener">or the hosted artifact copy ↗</a>
+        <span class="flag">⚠ confirm hosting/QR target before the audience scans</span>
+      </div>
+    </div>
+
+    <div class="connector">
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none">
+        <path class="edge" d="M70,0 C70,20 50,20 50,40" />
+        <path class="asphalt" d="M70,0 C70,20 50,20 50,40" />
+        <path class="dash" d="M70,0 C70,20 50,20 50,40" />
+      </svg>
+    </div>
+
+    <div class="stop-row" data-n="5">
+      <div class="pin-col"><div class="pin"><span>5</span></div></div>
+      <div class="stop">
+        <span class="when">Q&amp;A — keep this ready</span>
+        <h2>Full write-up (README.md)</h2>
+        <p>Every command, every finding, the fix for each vulnerability. Pull this up only if
+          someone wants the receipts.</p>
+        <a class="link" href="https://learn.01founders.co/git/tmachado/local" target="_blank" rel="noopener">learn.01founders.co/git/tmachado/local</a>
+      </div>
+    </div>
+  </div>
 
   <footer class="end">local — 01Founders privilege-escalation audit · internal nav, not for distribution</footer>
 </div>
