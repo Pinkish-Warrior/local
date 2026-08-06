@@ -1,6 +1,6 @@
 # Local — Privilege Escalation Write-up
 
-*Presenting live? [↺ back to the roadmap](https://claude.ai/code/artifact/da66e59a-657a-4e3f-9e8e-06b5d0dea3b1) for the full agenda.*
+*Presenting live? [↺ back to the roadmap](presentation/roadmap.html) for the full agenda.*
 
 ## Audit Walkthrough
 
