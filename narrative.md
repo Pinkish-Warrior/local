@@ -21,21 +21,26 @@ sudo nmap -sV -p- -e $IFACE 10.106.3.28
 
 `-sV` identifies the version of whatever service is running behind each open port, and
 `-p-` checks all 65,535 possible "doors" instead of just the common ~1000, so nothing
-could hide on an unusual port. I found two open: 
+could hide on an unusual port. `$IFACE` is which network connection to scan through —
+a computer can have more than one (Wi-Fi, Ethernet, etc.), so this makes sure the scan
+actually goes out over the one connected to the target network instead of a different
+one. I found two open: 
 - **FTP** (file transfer) and 
 - **SSH** (remote login).
 
 ## 3. The First Lead — and a Dead End
 
-The FTP server let anyone log in without a password — a red flag. Before getting excited,
-
-  > note  "One of the two open ports (21) was running FTP. When I connected to it, it let me log in without needing a real password.
-
-I checked whether it was also vulnerable to a known bug called `mod_copy` (a flaw that
+One of the two open ports (21) was running FTP. When I curled it, it let me log in as
+`anonymous` without needing a real password — a red flag. Before getting excited, I
+checked whether it was also vulnerable to a known bug called `mod_copy` (a flaw that
 lets an anonymous visitor copy files around the server without permission). It wasn't —
 a dead end, ruled out with one command instead of assumed.
 
-"when I curled ftp://TARGET, it let me log in as anonymous without needing a real password"
+> [!NOTE]
+> **Anonymous FTP** isn't a bug by itself — it's a legitimate, intentional FTP feature
+> (historically used for public file drops). Finding it enabled doesn't prove a
+> vulnerability on its own; it's a reason to look closer, which is exactly what the
+> `mod_copy` check above does.
 
 ## 4. Gaining a Foothold
 
