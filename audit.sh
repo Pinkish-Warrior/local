@@ -103,12 +103,12 @@ note "Host subnet on $IFACE: $SUBNET_LINE -> scanning $SUBNET"
 # devices), unrelated hosts can blip in/out between scans and get mistaken
 # for the VM. The -oG grepable format doesn't include MAC addresses, so we
 # parse nmap's normal "Nmap scan report for <ip>" / "MAC Address: ..." pairs.
-VM_MAC=$(grep -A1 "MacAddress" "$SCRIPT_DIR/01-Local1.utm/config.plist" 2>/dev/null | grep -oE '[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}' | head -1)
+VM_MAC="${VM_MAC:-$(grep -A1 "MacAddress" "$SCRIPT_DIR/01-Local1.utm/config.plist" 2>/dev/null | grep -oE '[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}' | head -1)}"
 if [[ -z "$VM_MAC" ]]; then
-  note "Could not read the VM's MAC address from config.plist - aborting."
-  exit 1
+  note "Could not read the VM's MAC address from config.plist (UTM bundle not on this host) - will prompt for TARGET_IP manually instead of MAC-matching. Override with: VM_MAC=aa:bb:cc:dd:ee:ff ./audit.sh"
+else
+  note "VM MAC address: $VM_MAC"
 fi
-note "VM MAC address: $VM_MAC"
 
 note "Boot \"$VM_NAME\" manually in UTM now (it's fine if it's already running)."
 read -r -p "Press Enter once the VM is booted (or already running)... " _
@@ -116,32 +116,38 @@ read -r -p "Press Enter once the VM is booted (or already running)... " _
 RETRY_MAX=12
 RETRY_INTERVAL=15
 TARGET_IP=""
-VM_MAC_LOWER=$(echo "$VM_MAC" | tr '[:upper:]' '[:lower:]')
 
-for attempt in $(seq 1 "$RETRY_MAX"); do
-  note "Scanning for the VM's MAC address (attempt $attempt/$RETRY_MAX)..."
-  SCAN_DESC="sudo nmap -sn -e $IFACE $SUBNET (attempt $attempt)"
-  printf '\n$ %s\n' "$SCAN_DESC" | tee -a "$REPORT"
-  SCAN_OUTPUT=$(sudo nmap -sn -e "$IFACE" "$SUBNET" 2>&1 | tee -a "$REPORT")
+if [[ -n "$VM_MAC" ]]; then
+  VM_MAC_LOWER=$(echo "$VM_MAC" | tr '[:upper:]' '[:lower:]')
 
-  CANDIDATE=$(awk -v mac="$VM_MAC_LOWER" '
-    /^Nmap scan report for/ {
-      match($0, /([0-9]{1,3}\.){3}[0-9]{1,3}/); ip=substr($0, RSTART, RLENGTH)
-    }
-    { line=tolower($0) }
-    line ~ ("mac address: " mac) { print ip; exit }
-  ' <<< "$SCAN_OUTPUT")
+  for attempt in $(seq 1 "$RETRY_MAX"); do
+    note "Scanning for the VM's MAC address (attempt $attempt/$RETRY_MAX)..."
+    SCAN_DESC="sudo nmap -sn -e $IFACE $SUBNET (attempt $attempt)"
+    printf '\n$ %s\n' "$SCAN_DESC" | tee -a "$REPORT"
+    SCAN_OUTPUT=$(sudo nmap -sn -e "$IFACE" "$SUBNET" 2>&1 | tee -a "$REPORT")
 
-  if is_valid_ip "${CANDIDATE:-}"; then
-    TARGET_IP="$CANDIDATE"
-    note "VM found by MAC address after $attempt attempt(s): $TARGET_IP"
-    break
+    CANDIDATE=$(awk -v mac="$VM_MAC_LOWER" '
+      /^Nmap scan report for/ {
+        match($0, /([0-9]{1,3}\.){3}[0-9]{1,3}/); ip=substr($0, RSTART, RLENGTH)
+      }
+      { line=tolower($0) }
+      line ~ ("mac address: " mac) { print ip; exit }
+    ' <<< "$SCAN_OUTPUT")
+
+    if is_valid_ip "${CANDIDATE:-}"; then
+      TARGET_IP="$CANDIDATE"
+      note "VM found by MAC address after $attempt attempt(s): $TARGET_IP"
+      break
+    fi
+    sleep "$RETRY_INTERVAL"
+  done
+
+  if ! is_valid_ip "${TARGET_IP:-}"; then
+    note "Could not auto-discover target IP after $RETRY_MAX attempts (~$((RETRY_MAX * RETRY_INTERVAL))s)."
   fi
-  sleep "$RETRY_INTERVAL"
-done
+fi
 
 if ! is_valid_ip "${TARGET_IP:-}"; then
-  note "Could not auto-discover target IP after $RETRY_MAX attempts (~$((RETRY_MAX * RETRY_INTERVAL))s)."
   read -r -p "Enter TARGET_IP manually (must NOT be this host's own IP, $SUBNET_LINE): " TARGET_IP
 fi
 
