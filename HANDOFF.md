@@ -7,11 +7,10 @@ privilege-escalation walkthrough against the `01-Local1` VM — see
 
 ## 0. On the iMac first — sync git state
     cd /Users/michelledelon/PINKHAT/local
-    git add audit.sh
-    git commit -m "<describe the audit.sh changes>"
     git push origin main
-Decide separately whether `demo.cast` / the screenshot belong in the repo —
-they're currently untracked and not required for `audit.sh` to run.
+`demo.cast` was discarded (unreferenced anywhere, never committed). The
+screenshot is still untracked — decide separately whether it belongs in the
+repo; it's not required for `audit.sh` to run.
 
 ## 1. On the MacBook Air — clone the repo
     git clone https://learn.01founders.co/git/tmachado/local.git
