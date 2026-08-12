@@ -351,10 +351,56 @@
     100% { opacity: 0; }
   }
 
+  .qr-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .qr-flash .qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    background: var(--ink);
+    border: 1px solid color-mix(in srgb, var(--phosphor) 60%, var(--rule));
+    border-radius: 14px;
+    padding: 1.6rem 1.8rem;
+    box-shadow: 0 0 40px -6px color-mix(in srgb, var(--phosphor) 65%, transparent);
+  }
+  .qr-flash .qr-card img {
+    width: min(78vw, 420px);
+    height: auto;
+    display: block;
+    border-radius: 4px;
+  }
+  .qr-flash .qr-card span {
+    font-size: 1.05rem;
+    color: var(--phosphor-ink);
+    letter-spacing: 0.02em;
+  }
+  .qr-flash.show {
+    animation: qr-in 0.7s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes qr-in {
+    0% { opacity: 0; transform: scale(0.92); }
+    70% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes qr-fade-in {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .slot.filled, .card.reject, .finale .banner { animation: none; }
     .flash.go { animation: none; }
     .mask-flash.show { animation: mask-fade 1.6s ease forwards; }
+    .qr-flash.show { animation: qr-fade-in 0.4s ease forwards; }
   }
 </style>
 
@@ -362,6 +408,12 @@
 <canvas id="confetti"></canvas>
 <div class="flash" id="flash"></div>
 <div class="mask-flash" id="maskFlash" aria-hidden="true"><img class="mask-face" src="image/anonymous.jpeg" alt="" /></div>
+<div class="qr-flash" id="qrFlash" aria-hidden="true">
+  <div class="qr-card">
+    <img src="image/feedback-qr.png" alt="QR code linking to the feedback form" />
+    <span class="mono">Scan to leave feedback</span>
+  </div>
+</div>
 <a class="roadmap-link mono" href="roadmap.html" target="_blank" rel="noopener">↺ roadmap</a>
 
 <div class="wrap">
@@ -416,6 +468,7 @@
   const filledCountEl = document.getElementById('filledCount');
   const flashEl = document.getElementById('flash');
   const maskFlashEl = document.getElementById('maskFlash');
+  const qrFlashEl = document.getElementById('qrFlash');
   const replayBtn = document.getElementById('replay');
 
   let nextSlot = 0;
@@ -506,6 +559,11 @@
       void maskFlashEl.offsetWidth;
       maskFlashEl.classList.add('show');
     }, 1600);
+    setTimeout(() => {
+      qrFlashEl.classList.remove('show');
+      void qrFlashEl.offsetWidth;
+      qrFlashEl.classList.add('show');
+    }, 1600 + (reduceMotion ? 1600 : 3600));
   }
 
   function reset() {
@@ -514,6 +572,7 @@
     filledCountEl.textContent = '0';
     finaleEl.classList.remove('show');
     maskFlashEl.classList.remove('show');
+    qrFlashEl.classList.remove('show');
     buildShaft();
     buildPool();
     logEl.innerHTML = '<span class="ok">$</span> awaiting first move<span class="cursor">▌</span>';
